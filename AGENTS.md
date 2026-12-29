@@ -65,6 +65,8 @@ No borres de las Releases los archivos `releases.win.json` ni `.nupkg`: son los 
 
 Deja en `C:\salida` capturas de cada tipo de resultado y un `resumen.txt` con el tiempo y el mayor parón de la ventana.
 
+Para probar pausar, seguir y detener, pon `--parar` antes de las canciones (al menos 40 que no estén ya analizadas). Con `--mover` prueba a apartar las falsas, sobre copias. Las dos escriben `BIEN` o `FALLO` en cada comprobación.
+
 ## Detalles que cuestan de descubrir
 
 - Un MP3 lleva siempre **su propia** huella. Al leerlo sin quitar el retardo (`-flags2 +skip_manual`) cae en la alineación 1, con un eco en la 289. `Analyzer` excluye las dos; lo que quede es de un MP3 anterior.
