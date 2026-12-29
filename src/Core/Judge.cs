@@ -18,7 +18,11 @@ public enum Verdict
 /// <param name="Reason">Explicación principal.</param>
 /// <param name="CutoffHz">Frecuencia en la que se cortan los agudos, o 0 si no hay un corte artificial.</param>
 /// <param name="Notes">Otros avisos útiles.</param>
-public sealed record Judgement(Verdict Verdict, string Confidence, string RealQuality, string Reason, double CutoffHz, IReadOnlyList<string> Notes);
+public sealed record Judgement(Verdict Verdict, string Confidence, string RealQuality, string Reason, double CutoffHz, IReadOnlyList<string> Notes)
+{
+    /// <summary>Calidad de origen cuando no se deduce del corte, en kbps de MP3. 0 = se deduce del corte; -1 = ni siquiera el corte es fiable.</summary>
+    public int SourceKbps { get; init; }
+}
 
 /// <summary>Convierte las mediciones en un veredicto. Todos los umbrales salen del banco de pruebas (ver docs/ALGORITMO.md).</summary>
 public static class Judge
@@ -65,12 +69,13 @@ public static class Judge
         if (m.Mp3.Score >= TraceSure || m.Mp3.Score >= TraceHint && (cliff || topCut))
         {
             int k = cliff || e.After < -118 ? KbpsFor(e.Hz) : 0;
-            return new(Verdict.Fake, "alta", k > 0 ? $"MP3 ~{k} kbps" : "MP3",
-                $"Es un MP3 convertido a {kind}: conserva la huella matemática de la compresión MP3" + (k > 0 ? $" y los agudos se cortan en {K(e.Hz)}." : "."), k > 0 ? e.Hz : 0, notes);
+            return new(Verdict.Fake, "alta", k > 0 && strong ? $"MP3 ~{k} kbps" : "MP3",
+                $"Es un MP3 convertido a {kind}: conserva la huella matemática de la compresión MP3" + (k > 0 ? $" y los agudos se cortan en {K(e.Hz)}." : "."), k > 0 ? e.Hz : 0, notes)
+                { SourceKbps = strong ? 0 : -1 };     // con agudos tan débiles, el corte no dice de qué calidad venía
         }
         if (m.Info.SampleRate > 50000 && m.Ultra.Drop >= 15 && !cliff)
             return new(Verdict.Doubtful, "alta", "CD (44,1/48 kHz)",
-                $"Alta resolución inflada: dice {m.Info.SampleRate / 1000.0:0.#} kHz, pero no hay nada por encima de {K(m.Ultra.Hz)}. Suena como un CD, así que sirve para pinchar.", m.Ultra.Hz, notes);
+                $"Alta resolución inflada: dice {m.Info.SampleRate / 1000.0:0.#} kHz, pero no hay nada por encima de {K(m.Ultra.Hz)}. Suena como un CD, así que sirve para pinchar.", m.Ultra.Hz, notes) { SourceKbps = 1411 };
         if (cliff && strong && e.Hz >= 15300)
             return new(Verdict.Fake, m.Aac.Score >= TraceSure || e.Drop >= 35 ? "alta" : "media", $"~{KbpsFor(e.Hz)} kbps",
                 $"Viene de un archivo comprimido: los agudos se cortan en seco en {K(e.Hz)} y un {kind} auténtico llega a unos 20-22 kHz.", e.Hz, notes);
@@ -79,7 +84,7 @@ public static class Judge
                 $"Hay un corte brusco en {K(e.Hz)}, pero la canción tiene pocos agudos y no es concluyente.", e.Hz, notes);
         if (topCut)
             return new(Verdict.Doubtful, "media", "Posible 256-320 kbps",
-                $"No queda nada por encima de {K(e.Hz)}, como en un audio de YouTube (Opus) o un MP3/AAC de calidad alta convertido a {kind}.", e.Hz, notes);
+                $"No queda nada por encima de {K(e.Hz)}, como en un audio de YouTube (Opus) o un MP3/AAC de calidad alta convertido a {kind}.", e.Hz, notes) { SourceKbps = 256 };
         if (m.Mp3.Score >= TraceHint)
             return new(Verdict.Doubtful, "baja", "Posible MP3 320", "Hay una huella débil de compresión MP3 anterior.", 0, notes);
         AacNote(m, notes);
@@ -129,7 +134,7 @@ public static class Judge
             return new(Verdict.Doubtful, "media", "Posible YouTube (Opus)",
                 $"Los agudos acaban en {K(e.Hz)} en un MP3 a 48 kHz: es el tope de Opus, el formato de YouTube. Un 320 auténtico llegaría a 20,5 kHz.", cut, notes);
         if (m.Mp3.Score >= TraceSure && m.Mp3.Depth >= DepthLow && d >= 224)
-            return new(Verdict.Fake, "alta", "MP3 de 192 kbps o menos", $"Dice {d} kbps, pero es una recompresión: conserva una huella muy marcada de un MP3 anterior de unos 192 kbps o menos.", cut, notes);
+            return new(Verdict.Fake, "alta", "MP3 de 192 kbps o menos", $"Dice {d} kbps, pero es una recompresión: conserva una huella muy marcada de un MP3 anterior de unos 192 kbps o menos.", cut, notes) { SourceKbps = 192 };
         if (m.Mp3.Score >= TraceSure && d >= 224)
             return new(Verdict.Doubtful, "media", "Recomprimido", $"Ya había sido MP3 antes y se ha vuelto a comprimir. Los agudos llegan a {K(e.Hz)}, así que el original era de calidad alta.", cut, notes);
 
