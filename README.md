@@ -42,7 +42,19 @@ Es una conclusión aparte, que valora **cómo va a sonar** y no si el archivo en
 | **Escuchar antes** | No hay datos para asegurarlo, o el archivo tiene errores |
 | **Apta** | Calidad suficiente. Puede ser una falsa: un WAV sacado de un MP3 320 no es lo que dice, pero suena bien |
 
-Valora la calidad técnica del archivo. No juzga la mezcla ni el volumen de la canción.
+### Filtrar la lista
+
+Además de las fichas, hay una barra de filtros. **Se pueden combinar todos**, y «Quitar filtros» los borra de golpe y dice cuántas canciones se ven.
+
+- **Problemas:** dañadas o con errores, con saturación, en mono, 24 bits o alta resolución falsos, en silencio, o sin ningún problema.
+- **Formato:** MP3, WAV, FLAC... Solo salen los que hay en la lista.
+- **Dice ser:** los kbps que declara el archivo.
+- **Calidad real:** los kbps que tiene de verdad según el análisis.
+- **Buscar:** por nombre de canción o de carpeta.
+
+También puedes pulsar el título de una columna para ordenar por ella.
+
+La conclusión valora la calidad técnica del archivo. No juzga la mezcla ni el volumen de la canción.
 
 Más cosas que puede hacer:
 
