@@ -33,6 +33,19 @@ La huella se pierde si el audio se remuestreó (44,1 ↔ 48 kHz) o cambió de ve
 
 Un archivo sin pérdida es falso si tiene huella MP3 o un corte en seco por debajo de 19,85 kHz con agudos suficientes. Un MP3 o AAC es falso si corta por debajo de lo que corresponde a la calidad que declara y además lo confirma otra huella, el codificador (LAME a 320 siempre conserva hasta 20 kHz) o un nivel de agudos alto.
 
+## 4. ¿Sirve para discoteca? (`Club.cs`)
+
+Usa la calidad **real**, en kbps equivalentes a un MP3 de tasa fija. AAC, OGG y Opus cuentan x1,3 y el MP3 variable x1,15.
+
+| Conclusión | Equivalente |
+|---|---|
+| Sustituir ya | menos de 170, o ilegible |
+| Mejor sustituir | de 170 a 200 |
+| Apta | 200 o más |
+| Escuchar antes | dudosas, falsas con agudos tan débiles que el corte no es fiable, o más de 3 errores de lectura |
+
+Los límites son un criterio práctico, no una medida de oído. En 680 archivos del banco, ninguno con origen de 256 o más salió para sustituir en MP3, AAC o sin pérdida, y ninguno con origen MP3 de 160 o menos salió «Apta».
+
 ## Resultados del banco de pruebas
 
 17 grabaciones de partida (bandas sonoras, producciones propias y muestras de percusión, 45 s de cada una) convertidas a unos 65 tipos de archivo: 1139 en total, de 17 en 17.
