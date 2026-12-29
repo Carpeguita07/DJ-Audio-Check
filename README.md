@@ -1,0 +1,67 @@
+# DJ Audio Check
+
+Programa para Windows que dice si tus canciones tienen de verdad la calidad que prometen antes de pincharlas. Detecta, por ejemplo, un MP3 «a 320» que en realidad salió de uno de 128, o un WAV hecho a partir de un MP3, y te lo demuestra con el espectrograma.
+
+![Ventana del programa](docs/img/ventana.png)
+
+## Instalar
+
+1. Descarga **[DJAudioCheck-win-Setup.exe](https://github.com/Carpeguita07/DJ-Audio-Check/releases/latest/download/DJAudioCheck-win-Setup.exe)**.
+2. Ábrelo. Se instala solo, crea un acceso directo en el escritorio y arranca.
+
+Windows puede enseñar el aviso «Windows protegió su PC», porque el programa no lleva una firma digital de pago. Pulsa **Más información → Ejecutar de todas formas**. Solo pasa la primera vez.
+
+Funciona en Windows 10 y 11 de 64 bits. No hay que instalar nada más.
+
+## Actualizaciones
+
+No tienes que hacer nada. El programa busca versiones nuevas al abrirse y cada tres horas, las descarga y las instala cuando lo cierras. Si no quieres esperar, pulsa el botón azul «Versión X lista: reiniciar».
+
+## Usar
+
+1. Arrastra a la ventana canciones o carpetas enteras (también mira las subcarpetas). Puedes soltar miles a la vez.
+2. Espera a que termine. Puedes pausar, detener o ir mirando resultados mientras tanto.
+3. Pulsa una canción para ver su espectrograma y la explicación.
+
+| Resultado | Qué significa | Qué hacer |
+|---|---|---|
+| **Auténtica** | Su calidad corresponde a la que dice tener | Pínchala |
+| **Falsa** | Dice tener más calidad de la que tiene | Consíguela de otra fuente |
+| **Dudosa** | Hay indicios, pero no una prueba | Mira el espectrograma y escúchala |
+| **Baja calidad** | No engaña, pero ya declara poca calidad (por ejemplo, MP3 de 128 o 192) | Mejor buscar otra versión |
+| **Con error** | El archivo está dañado o no es audio | Descárgala de nuevo |
+
+Más cosas que puede hacer:
+
+- **Guardar prueba**: una imagen con el espectrograma y el veredicto, por si quieres reclamar.
+- **Más opciones → Mover las falsas a una carpeta**, para apartarlas de tu colección.
+- **Más opciones → Guardar informe para Excel**.
+- Tecla **Supr** para quitar canciones de la lista (no borra el archivo). Doble clic para abrir su carpeta.
+
+Formatos: MP3, WAV, FLAC, AIFF, ALAC/M4A, AAC, OGG, OPUS, WMA, APE, WavPack y otros.
+
+Todo se analiza en tu ordenador. El programa no modifica tus canciones ni las envía a ningún sitio; solo se conecta a GitHub para buscar actualizaciones.
+
+## Cómo leer el espectrograma
+
+![Prueba de un MP3 falso](docs/img/prueba.png)
+
+El tiempo va de izquierda a derecha y los agudos están arriba. Al comprimir, un MP3 tira los agudos más altos: cuanto menor es la calidad, más abajo está el corte. Convertirlo después a 320 o a WAV **no los recupera**, así que queda una zona vacía. A la derecha se ve dónde corta cada calidad (128, 160, 192, 256, 320).
+
+Si debajo aparece una gráfica con un **pico rojo**, es la huella que deja el MP3 en el sonido. Un pico aislado indica que el audio ya fue un MP3, aunque el corte no se vea.
+
+## Qué no puede detectar
+
+Ningún programa acierta siempre. Este prefiere decir «Dudosa» antes que acusar sin pruebas. Se le pueden escapar:
+
+- Un AAC de 256 o un Opus de 160 (YouTube) convertido a MP3 320, porque casi no dejan rastro.
+- La mayoría de los OGG convertidos.
+- Algunas canciones con muy pocos agudos (ambientales, grabaciones antiguas), que suelen quedar como «Dudosa».
+
+Los resultados de las pruebas están en [docs/ALGORITMO.md](docs/ALGORITMO.md).
+
+## Para programadores
+
+La guía para compilar, cambiar y publicar versiones está en [AGENTS.md](AGENTS.md). Sirve igual para una persona que para otra IA.
+
+El código usa la licencia [MIT](LICENSE). El programa incluye [ffmpeg](https://ffmpeg.org), con licencia GPL v3 ([detalles](terceros/LICENCIA-ffmpeg.txt)).

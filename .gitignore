@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+terceros/ffmpeg.exe
+publicado/
+Releases/
+*.user
+.claude/
+TestResults/
