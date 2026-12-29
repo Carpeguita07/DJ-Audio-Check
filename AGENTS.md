@@ -9,7 +9,8 @@ Para cualquier persona o IA que siga con DJ Audio Check. El dueño es DJ, no pro
 3. Analizar **muchas canciones a la vez**, lo más rápido posible.
 4. Instalar = ejecutar un único `.exe`. Nada más.
 5. Las actualizaciones se descargan y se instalan solas.
-6. Este repositorio debe bastar para que otro continúe.
+6. Una conclusión de qué canciones sustituir para que suenen bien en discoteca, con filtro propio.
+7. Este repositorio debe bastar para que otro continúe.
 
 Regla del motor: **acusar a una canción auténtica es peor que dejar escapar una falsa.** Ante la duda, «Dudosa».
 
@@ -17,7 +18,7 @@ Regla del motor: **acusar a una canción auténtica es peor que dejar escapar un
 
 | Ruta | Qué es |
 |---|---|
-| `src/Core` | Motor, sin interfaz. `Decoder` (ffmpeg por tubería), `Spectrum` (corte de agudos), `Traces` (huellas MP3 y AAC), `Analyzer` (una pasada por canción), `Judge` (reglas del veredicto y textos), `Spectrogram` (imagen) |
+| `src/Core` | Motor, sin interfaz. `Decoder` (ffmpeg por tubería), `Spectrum` (corte de agudos), `Traces` (huellas MP3 y AAC), `Analyzer` (una pasada por canción), `Judge` (reglas del veredicto y textos), `Club` (si sirve para discoteca), `Spectrogram` (imagen) |
 | `src/App` | Ventana WPF. `AnalysisQueue` (un hilo por núcleo), `ResultCache` (resultados guardados), `Drawing` (espectrograma y marcas), `Updater` (Velopack), `SelfTest` (prueba automática) |
 | `src/Cli` | `djcheck`: el mismo motor en consola, con salida CSV |
 | `tests/Core.Tests` | Pruebas automáticas |

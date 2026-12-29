@@ -25,11 +25,24 @@ No tienes que hacer nada. El programa busca versiones nuevas al abrirse y cada t
 
 | Resultado | Qué significa | Qué hacer |
 |---|---|---|
-| **Auténtica** | Su calidad corresponde a la que dice tener | Pínchala |
+| **Auténtica** | Su calidad corresponde a la que dice tener | Nada |
 | **Falsa** | Dice tener más calidad de la que tiene | Consíguela de otra fuente |
 | **Dudosa** | Hay indicios, pero no una prueba | Mira el espectrograma y escúchala |
 | **Baja calidad** | No engaña, pero ya declara poca calidad (por ejemplo, MP3 de 128 o 192) | Mejor buscar otra versión |
 | **Con error** | El archivo está dañado o no es audio | Descárgala de nuevo |
+
+### ¿Sirve para discoteca?
+
+Es una conclusión aparte, que valora **cómo va a sonar** y no si el archivo engaña. Encima de la lista verás cuántas conviene sustituir, y puedes pulsar cada ficha para ver solo esas canciones. Se combina con el otro filtro: por ejemplo, las falsas que aun así son aptas.
+
+| Conclusión | Qué significa |
+|---|---|
+| **Sustituir ya** | Por debajo de unos 170 kbps reales, o no se puede leer. Se notará en un equipo grande |
+| **Mejor sustituir** | Unos 192 kbps reales. Vale para un apuro |
+| **Escuchar antes** | No hay datos para asegurarlo, o el archivo tiene errores |
+| **Apta** | Calidad suficiente. Puede ser una falsa: un WAV sacado de un MP3 320 no es lo que dice, pero suena bien |
+
+Valora la calidad técnica del archivo. No juzga la mezcla ni el volumen de la canción.
 
 Más cosas que puede hacer:
 
