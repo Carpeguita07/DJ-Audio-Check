@@ -105,6 +105,29 @@
         <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#2E3650"/></Trigger>
       </Style.Triggers>
     </Style>
+    <Style TargetType="ContextMenu">
+      <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContextMenu">
+            <Border Background="{StaticResource Panel2}" BorderBrush="#454C60" BorderThickness="1" CornerRadius="8" Padding="5" Margin="0,5,0,0"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="MenuItem">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="MenuItem">
+            <Border x:Name="b" Background="Transparent" CornerRadius="5" Padding="14,8"><ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="#39415A"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value=".4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="ToolTip">
       <Setter Property="Background" Value="{StaticResource Panel2}"/><Setter Property="Foreground" Value="{StaticResource Fg}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/>
     </Style>

@@ -16,7 +16,7 @@
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
           <Button x:Name="UpdateButton" Visibility="Collapsed" Click="Update_Click" Background="#3B5BDB" Margin="0,0,10,0"/>
-          <Button Content="Más opciones" Click="More_Click" Margin="0,0,10,0"/>
+          <Button x:Name="MoreButton" Content="Más opciones" Click="More_Click" Margin="0,0,10,0"/>
           <Button Content="Añadir carpeta" Click="AddFolder_Click" Margin="0,0,10,0"/>
           <Button Content="Añadir canciones" Style="{StaticResource Main}" Click="AddFiles_Click"/>
         </StackPanel>

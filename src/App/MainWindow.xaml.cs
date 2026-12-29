@@ -42,6 +42,7 @@ public partial class MainWindow : Window
     readonly LinkedList<(string Path, Spectrogram S, BitmapSource B)> _pictures = [];
     readonly string[] _args;
     CancellationTokenSource? _pictureCts;
+    ContextMenu? _menu;
     Verdict? _filter; bool _filtering;
     int _pending, _done, _batch; readonly Stopwatch _clock = new(); int _refresh;
 
@@ -266,14 +267,14 @@ public partial class MainWindow : Window
 
     void More_Click(object s, RoutedEventArgs e)
     {
-        var m = new ContextMenu { PlacementTarget = (UIElement)s, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var m = _menu = new ContextMenu { PlacementTarget = (UIElement)s, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         int fakes = _tracks.Count(t => t.Verdict == Verdict.Fake); bool done = _tracks.Any(t => t.Result != null);
         void Item(string text, Action a, bool on = true) { var i = new MenuItem { Header = text, IsEnabled = on }; i.Click += (_, _) => a(); m.Items.Add(i); }
         Item($"Mover las falsas a una carpeta ({fakes})…", MoveFakes, fakes > 0 && _pending == 0);
         Item("Guardar informe para Excel…", ExportCsv, done);
-        m.Items.Add(new Separator());
+        m.Items.Add(new Border { Height = 1, Margin = new(8, 4, 8, 4), Background = (Brush)FindResource("Line"), IsHitTestVisible = false });
         Item("Vaciar la lista", () => { _queue.Cancel(); PauseButton.Content = "Pausar"; RemoveTracks(_ => true); _pending = 0; SetStatus(); }, _tracks.Count > 0);
-        m.Items.Add(new Separator());
+        m.Items.Add(new Border { Height = 1, Margin = new(8, 4, 8, 4), Background = (Brush)FindResource("Line"), IsHitTestVisible = false });
         Item("Instrucciones y código en GitHub", () => Process.Start(new ProcessStartInfo(Updater.Repository) { UseShellExecute = true }));
         m.IsOpen = true;
     }
@@ -284,30 +285,43 @@ public partial class MainWindow : Window
         var d = new OpenFolderDialog { Title = "Carpeta a la que mover las canciones falsas" };
         if (d.ShowDialog(this) != true) return;
         if (MessageBox.Show(this, $"Se van a mover {fakes.Count} {(fakes.Count == 1 ? "archivo" : "archivos")} a:\n{d.FolderName}\n\nSi están en rekordbox u otro programa, tendrás que volver a indicarle dónde están.", Title, MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+        var (ok, errors) = MoveTo(fakes, d.FolderName);
+        StatusText.Text = $"{ok} {(ok == 1 ? "movida" : "movidas")}.";
+        if (errors.Count > 0) MessageBox.Show(this, "No se pudieron mover:\n\n" + string.Join("\n", errors.Take(12)), Title);
+    }
+
+    /// <summary>Mueve los archivos sin sobrescribir nunca: si ya hay uno con ese nombre, añade (2), (3)...</summary>
+    internal (int Ok, List<string> Errors) MoveTo(IEnumerable<Track> tracks, string folder)
+    {
         int ok = 0; var errors = new List<string>();
-        foreach (var t in fakes)
+        foreach (var t in tracks)
             try
             {
-                string to = Path.Combine(d.FolderName, t.Name);
+                string to = Path.Combine(folder, t.Name);
                 if (string.Equals(to, t.Path, StringComparison.OrdinalIgnoreCase)) continue;
-                for (int i = 2; File.Exists(to); i++) to = Path.Combine(d.FolderName, $"{Path.GetFileNameWithoutExtension(t.Name)} ({i}){Path.GetExtension(t.Name)}");
+                for (int i = 2; File.Exists(to); i++) to = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(t.Name)} ({i}){Path.GetExtension(t.Name)}");
                 File.Move(t.Path, to); _paths.Remove(t.Path); _paths.Add(to); t.Path = to; _cache.Set(to, t.Result!); ok++;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { errors.Add($"{t.Name}: {e.Message}"); }
-        _cache.Save(); StatusText.Text = $"{ok} movidas.";
-        if (errors.Count > 0) MessageBox.Show(this, "No se pudieron mover:\n\n" + string.Join("\n", errors.Take(12)), Title);
+        _cache.Save();
+        return (ok, errors);
     }
 
     void ExportCsv()
     {
         var d = new SaveFileDialog { FileName = $"Informe DJ Audio Check {DateTime.Now:yyyy-MM-dd}.csv", Filter = "Excel (CSV)|*.csv" };
         if (d.ShowDialog(this) != true) return;
+        try { File.WriteAllText(d.FileName, Report(), new UTF8Encoding(true)); StatusText.Text = "Informe guardado."; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MessageBox.Show(this, "No se pudo guardar. ¿Lo tienes abierto en Excel?\n\n" + e.Message, Title); }
+    }
+
+    internal string Report()
+    {
         static string Q(string v) => "\"" + (v.Length > 0 && "=+-@".Contains(v[0]) ? "'" + v : v).Replace("\"", "\"\"") + "\"";
         var sb = new StringBuilder("Resultado;Canción;Dice ser;Es en realidad;Agudos hasta;Seguridad;Explicación;Avisos;Carpeta\r\n");
         foreach (var t in _tracks.Where(t => t.Result != null).OrderBy(t => t.Severity).ThenBy(t => t.Name))
             sb.AppendJoin(';', ((string[])[t.VerdictText, t.Name, t.Declared, t.RealQuality, t.CutoffText, t.Confidence, t.Reason, string.Join(" ", t.Result!.Notes), t.Folder]).Select(Q)).Append("\r\n");
-        try { File.WriteAllText(d.FileName, sb.ToString(), new UTF8Encoding(true)); StatusText.Text = "Informe guardado."; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MessageBox.Show(this, "No se pudo guardar. ¿Lo tienes abierto en Excel?\n\n" + e.Message, Title); }
+        return sb.ToString();
     }
 
     // ---------- Actualizaciones ----------
@@ -334,5 +348,9 @@ public partial class MainWindow : Window
     internal IReadOnlyList<Track> Tracks => _tracks;
     internal bool Busy => _pending > 0 || !_queue.Updates.IsEmpty;
     internal bool PictureReady => SpectrumBusy.Visibility != Visibility.Visible;
+    internal int Pending => _pending;
+    internal void PressPause() => Pause_Click(PauseButton, new());
+    internal void PressStop() => Stop_Click(this, new());
+    internal ContextMenu OpenMenu() { More_Click(MoreButton, new()); return _menu!; }
     internal void Select(Track t) { List.SelectedItem = t; List.ScrollIntoView(t); }
 }

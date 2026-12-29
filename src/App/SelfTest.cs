@@ -18,6 +18,8 @@ static class SelfTest
         try
         {
             Shot(w, Path.Combine(dir, "0-vacia.png"));
+            if (args[2] == "--parar") { await StopTest(w, dir, args[3..]); return; }
+            if (args[2] == "--mover") { await MoveTest(w, dir, args[3..]); return; }
             var sw = System.Diagnostics.Stopwatch.StartNew(); double worst = 0;
             w.AddPaths(args[2..]); await Task.Delay(300);
             var tick = System.Diagnostics.Stopwatch.StartNew(); bool mid = false;
@@ -41,6 +43,48 @@ static class SelfTest
             Application.Current.Shutdown(0);
         }
         catch (Exception e) { File.WriteAllText(Path.Combine(dir, "resumen.txt"), "ERROR " + e); Application.Current.Shutdown(1); }
+    }
+
+    /// <summary>--probar SALIDA --parar ARCHIVOS...: pausa, sigue, detiene a medias y vuelve a añadir. Necesita canciones sin analizar.</summary>
+    static async Task StopTest(MainWindow w, string dir, string[] files)
+    {
+        var log = new List<string>();
+        void Check(string what, bool ok) => log.Add((ok ? "BIEN  " : "FALLO ") + what);
+        w.AddPaths(files); while (w.Pending == 0) await Task.Delay(20);
+        int total = w.Pending; await Task.Delay(1500);
+        w.PressPause(); await Task.Delay(3000); int a = w.Pending; await Task.Delay(1500);
+        Check($"en pausa no avanza ({a} pendientes de {total})", w.Pending == a && a > 0);
+        w.PressPause(); for (int i = 0; i < 100 && w.Pending == a; i++) await Task.Delay(50);
+        Check($"al seguir avanza ({w.Pending} pendientes)", w.Pending < a && w.Pending > 0);
+        w.PressStop(); await Task.Delay(1000); int left = w.Tracks.Count;
+        Check($"al detener quedan solo las {left} analizadas", !w.Busy && left > 0 && left < total && w.Tracks.All(t => t.Result != null));
+        w.AddPaths(files); await Task.Delay(300); while (w.Busy) await Task.Delay(50);
+        Check($"al volver a añadir se completan las {total}", w.Tracks.Count == total && w.Tracks.All(t => t.Result is { Verdict: not Verdict.Error }));
+        var m = w.OpenMenu(); await Task.Delay(300);
+        var b = new RenderTargetBitmap((int)m.ActualWidth, (int)m.ActualHeight, 96, 96, PixelFormats.Pbgra32); b.Render(m); m.IsOpen = false;
+        var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(b)); using (var f = File.Create(Path.Combine(dir, "menu.png"))) e.Save(f);
+        File.WriteAllLines(Path.Combine(dir, "resumen.txt"), log);
+        Application.Current.Shutdown(log.All(l => l.StartsWith("BIEN")) ? 0 : 1);
+    }
+
+    /// <summary>--probar SALIDA --mover ARCHIVOS...: copia los archivos a SALIDA y aparta las copias falsas. Los originales no se tocan.</summary>
+    static async Task MoveTest(MainWindow w, string dir, string[] files)
+    {
+        var log = new List<string>();
+        void Check(string what, bool ok) => log.Add((ok ? "BIEN  " : "FALLO ") + what);
+        dir = Path.GetFullPath(dir); string from = Path.Combine(dir, "musica"), to = Path.Combine(dir, "falsas"); Directory.CreateDirectory(from); Directory.CreateDirectory(to);
+        foreach (var f in files) File.Copy(f, Path.Combine(from, Path.GetFileName(f)), true);
+        w.AddPaths([from]); await Task.Delay(300); while (w.Tracks.Count == 0 || w.Busy) await Task.Delay(50);
+        var fakes = w.Tracks.Where(t => t.Verdict == Verdict.Fake).ToList(); int rest = w.Tracks.Count - fakes.Count;
+        File.WriteAllText(Path.Combine(to, fakes[0].Name), "ya estaba");
+        string first = fakes[0].Name; var (ok, errors) = w.MoveTo(fakes, to);
+        Check($"mueve las {fakes.Count} falsas sin errores", ok == fakes.Count && errors.Count == 0 && fakes.Count > 0);
+        Check("no sobrescribe el que ya estaba", File.ReadAllText(Path.Combine(to, first)) == "ya estaba" && Directory.GetFiles(to).Length == fakes.Count + 1);
+        Check($"deja en su sitio las otras {rest}", Directory.GetFiles(from).Length == rest);
+        Check("la lista apunta al sitio nuevo", fakes.All(t => File.Exists(t.Path) && t.Folder == to));
+        File.WriteAllText(Path.Combine(dir, "informe.csv"), w.Report(), new System.Text.UTF8Encoding(true));
+        File.WriteAllLines(Path.Combine(dir, "resumen.txt"), log);
+        Application.Current.Shutdown(log.All(l => l.StartsWith("BIEN")) ? 0 : 1);
     }
 
     static void Shot(Window w, string file)
