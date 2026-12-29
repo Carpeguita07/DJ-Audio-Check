@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>DJAudioCheck</RootNamespace>
+    <AssemblyName>DJ Audio Check</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Assets\icono.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>DJAudioCheck.Program</StartupObject>
+    <Product>DJ Audio Check</Product>
+    <NeutralLanguage>es</NeutralLanguage>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <!-- La versión la pone herramientas/publicar.ps1 a partir de version.txt -->
+    <Version Condition="'$(Version)' == ''">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\version.txt').Trim())</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <ProjectReference Include="..\Core\Core.csproj" />
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+    <Resource Include="Assets\icono.ico" />
+    <Resource Include="Assets\logo.png" />
+    <None Include="..\..\terceros\ffmpeg.exe" Link="ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\terceros\ffmpeg.exe')" />
+    <None Include="..\..\terceros\LICENCIA-ffmpeg.txt" Link="LICENCIA-ffmpeg.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
