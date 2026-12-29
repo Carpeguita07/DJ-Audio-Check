@@ -139,7 +139,7 @@ static class Paint
             d.DrawRectangle(B("#12141B"), null, new(0, 0, W, h));
             var name = T(track.Name, 26, Text, 1, true, W - 80); name.MaxLineCount = 1; name.Trimming = TextTrimming.CharacterEllipsis; d.DrawText(name, new(40, 26));
             var vt = T(Track.Label(res.Verdict).ToUpper(), 22, VerdictBrush(res.Verdict), 1, true); d.DrawText(vt, new(40, 68));
-            d.DrawText(T($"Dice ser: {res.Declared}      Es en realidad: {res.RealQuality}", 20, Text, 1), new(60 + vt.Width, 70));
+            d.DrawText(T($"Dice ser: {res.Declared}      Es en realidad: {res.RealQuality}      Discoteca: {Track.Label(res.Club)}", 20, Text, 1), new(60 + vt.Width, 70));
             d.DrawText(T(res.Reason, 17, Dim, 1, false, W - 80), new(40, 106));
             Spectrum(d, new(20, 170, W - 40, 680), s, bmp, res, 1, 16);
             if (res.Mp3Curve != null) Trace(d, new(20, 862, W - 40, 160), res.Mp3Curve, 1, 16);
@@ -148,6 +148,7 @@ static class Paint
         var b = new RenderTargetBitmap(W, h, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b;
     }
 
+    public static Brush ClubBrush(ClubAdvice? c) => c switch { ClubAdvice.Good => Green, ClubAdvice.ReplaceNow => Red, ClubAdvice.ReplaceSoon => B("#FF9F5A"), ClubAdvice.Listen => Yellow, _ => Dim };
     public static Brush VerdictBrush(Verdict? v) => v switch { Verdict.Real => Green, Verdict.Fake => Red, Verdict.Doubtful => Yellow, Verdict.LowQuality => B("#FF9F5A"), _ => Dim };
 }
 
@@ -172,6 +173,6 @@ public sealed class TraceView : FrameworkElement
 /// <summary>Color según el veredicto, para la tabla.</summary>
 public sealed class VerdictBrushConverter : System.Windows.Data.IValueConverter
 {
-    public object Convert(object? value, Type t, object p, CultureInfo c) => Paint.VerdictBrush(value as Verdict?);
+    public object Convert(object? value, Type t, object p, CultureInfo c) => value is ClubAdvice a ? Paint.ClubBrush(a) : Paint.VerdictBrush(value as Verdict?);
     public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }

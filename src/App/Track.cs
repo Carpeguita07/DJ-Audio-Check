@@ -8,7 +8,8 @@ public enum TrackState { Pending, Running, Done }
 
 /// <summary>Resultado de una canción en la forma en que se enseña y se guarda.</summary>
 public sealed record TrackResult(Verdict Verdict, string Confidence, string Declared, string RealQuality, string Reason, double CutoffHz,
-    double Duration, int SampleRate, bool Lossless, string[] Notes, float[]? Mp3Curve)
+    double Duration, int SampleRate, bool Lossless, string[] Notes, float[]? Mp3Curve,
+    ClubAdvice Club, string ClubReason)
 {
     public static TrackResult From(Measurements m, Judgement j)
     {
@@ -16,10 +17,11 @@ public sealed record TrackResult(Verdict Verdict, string Confidence, string Decl
         string kind = i.Codec switch { var c when c.StartsWith("pcm") => i.Container.StartsWith("aiff") ? "AIFF" : "WAV", "mp3" => "MP3", "aac" => "AAC", "vorbis" => "OGG", _ => i.Codec.ToUpperInvariant() };
         string bits = i.BitsPerSample > 0 && i.IsLossless ? $" {i.BitsPerSample} bits" : "";
         string declared = i.IsLossless ? $"{kind}{bits} {i.SampleRate / 1000.0:0.#} kHz" : $"{kind} {i.Kbps} kbps{(i.Vbr ? " VBR" : "")}";
-        return new(j.Verdict, j.Confidence, declared, j.RealQuality, j.Reason, j.CutoffHz, m.Duration, i.SampleRate, i.IsLossless, [.. j.Notes], m.Mp3Curve);
+        var (club, why) = Core.Club.Rate(m, j);
+        return new(j.Verdict, j.Confidence, declared, j.RealQuality, j.Reason, j.CutoffHz, m.Duration, i.SampleRate, i.IsLossless, [.. j.Notes], m.Mp3Curve, club, why);
     }
 
-    public static TrackResult Failed(string message) => new(Verdict.Error, "", "", "", message, 0, 0, 0, false, [], null);
+    public static TrackResult Failed(string message) => new(Verdict.Error, "", "", "", message, 0, 0, 0, false, [], null, ClubAdvice.ReplaceNow, "El archivo no se puede leer: descárgalo de nuevo.");
 }
 
 public sealed class Track(string path) : INotifyPropertyChanged
@@ -35,6 +37,10 @@ public sealed class Track(string path) : INotifyPropertyChanged
 
     public Verdict? Verdict => _r?.Verdict;
     public string VerdictText => _r == null ? _state == TrackState.Running ? "Analizando…" : "En cola" : Label(_r.Verdict);
+    public ClubAdvice? Club => _r?.Club;
+    public string ClubText => _r == null ? "" : Label(_r.Club);
+    /// <summary>Primero lo más urgente; lo que falta por analizar, al final.</summary>
+    public int ClubOrder => _r == null ? 9 : (int)_r.Club;
     public string Declared => _r?.Declared ?? "";
     public string RealQuality => _r?.RealQuality ?? "";
     public string Reason => _r?.Reason ?? "";
@@ -45,6 +51,11 @@ public sealed class Track(string path) : INotifyPropertyChanged
     public double Duration => _r?.Duration ?? 0;
     /// <summary>Orden por gravedad: primero lo que hay que mirar.</summary>
     public int Severity => _r == null ? 9 : _r.Verdict switch { Core.Verdict.Fake => 0, Core.Verdict.Doubtful => 1, Core.Verdict.LowQuality => 2, Core.Verdict.Error => 3, _ => 4 };
+
+    public static string Label(ClubAdvice c) => c switch
+    {
+        ClubAdvice.ReplaceNow => "Sustituir ya", ClubAdvice.ReplaceSoon => "Mejor sustituir", ClubAdvice.Listen => "Escuchar antes", _ => "Apta"
+    };
 
     public static string Label(Verdict v) => v switch
     {

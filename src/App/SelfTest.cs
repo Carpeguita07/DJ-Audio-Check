@@ -38,8 +38,11 @@ static class SelfTest
                     await Task.Delay(100); Shot(w, Path.Combine(dir, $"{k++}-{v}.png"));
                     if (v == Verdict.Fake) await w.SaveReport(t, Path.Combine(dir, "prueba.png"));
                 }
+            w.FilterReplace(); await Task.Delay(300); Shot(w, Path.Combine(dir, "filtro.png"));
+            int expected = w.Tracks.Count(t => t.Club == ClubAdvice.ReplaceNow);
+            if (w.Shown != expected) throw new Exception($"El filtro enseña {w.Shown} y debería enseñar {expected}");
             File.WriteAllLines(Path.Combine(dir, "resumen.txt"), [$"{w.Tracks.Count} canciones en {secs:F1} s; mayor parón de la ventana: {worst:F0} ms; memoria {Environment.WorkingSet >> 20} MB",
-                .. w.Tracks.Select(t => $"{t.VerdictText}\t{t.Name}\t{t.Declared}\t{t.RealQuality}\t{t.Reason}")]);
+                .. w.Tracks.Select(t => $"{t.VerdictText}\t{t.ClubText}\t{t.Name}\t{t.Declared}\t{t.RealQuality}\t{t.Reason}")]);
             Application.Current.Shutdown(0);
         }
         catch (Exception e) { File.WriteAllText(Path.Combine(dir, "resumen.txt"), "ERROR " + e); Application.Current.Shutdown(1); }

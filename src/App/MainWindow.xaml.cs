@@ -43,7 +43,7 @@ public partial class MainWindow : Window
     readonly string[] _args;
     CancellationTokenSource? _pictureCts;
     ContextMenu? _menu;
-    Verdict? _filter; bool _filtering;
+    Verdict? _filter; ClubAdvice? _club; bool _filtering;
     int _pending, _done, _batch; readonly Stopwatch _clock = new(); int _refresh;
 
     public MainWindow(string[] args)
@@ -142,7 +142,19 @@ public partial class MainWindow : Window
         int[] n = new int[5]; foreach (var t in _tracks) if (t.Verdict is { } v) n[(int)v]++;
         NAll.Text = _tracks.Count.ToString("N0"); NReal.Text = n[(int)Verdict.Real].ToString("N0"); NFake.Text = n[(int)Verdict.Fake].ToString("N0");
         NDoubt.Text = n[(int)Verdict.Doubtful].ToString("N0"); NLow.Text = n[(int)Verdict.LowQuality].ToString("N0"); NError.Text = n[(int)Verdict.Error].ToString("N0");
+        int[] c = new int[4]; foreach (var t in _tracks) if (t.Club is { } a) c[(int)a]++;
+        CAll.Text = NAll.Text; CNow.Text = c[0].ToString("N0"); CSoon.Text = c[1].ToString("N0"); CListen.Text = c[2].ToString("N0"); CGood.Text = c[3].ToString("N0");
+        Conclusion.Visibility = c.Sum() > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Conclusion.Text = Conclude(c); Conclusion.Foreground = Paint.ClubBrush(c[0] > 0 ? ClubAdvice.ReplaceNow : c[1] > 0 ? ClubAdvice.ReplaceSoon : c[2] > 0 ? ClubAdvice.Listen : ClubAdvice.Good);
         TileError.Visibility = n[(int)Verdict.Error] > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    static string Conclude(int[] c)
+    {
+        int bad = c[0] + c[1], all = c.Sum(); string listen = c[2] > 0 ? $" Escucha antes {c[2]:N0} que no {(c[2] == 1 ? "está clara" : "están claras")}." : "";
+        if (bad == 0) return (c[2] == 0 ? "Conclusión: no hace falta sustituir ninguna." : "Conclusión: ninguna es claramente mala.") + listen;
+        string detail = c[0] > 0 && c[1] > 0 ? $": {c[0]:N0} ya y {c[1]:N0} cuando puedas" : c[0] > 0 ? " ya" : " cuando puedas";
+        return $"Conclusión: para discoteca conviene sustituir {bad:N0} de {all:N0}{detail}.{listen}";
     }
 
     void SetStatus()
@@ -192,8 +204,21 @@ public partial class MainWindow : Window
     {
         if (_view == null) return;
         _filter = s == TileFake ? Verdict.Fake : s == TileDoubt ? Verdict.Doubtful : s == TileReal ? Verdict.Real : s == TileLow ? Verdict.LowQuality : s == TileError ? Verdict.Error : null;
-        _filtering = _filter != null;
-        _view.Filter = _filtering ? o => ((Track)o).Verdict == _filter : null;
+        ApplyFilter();
+    }
+
+    void Club_Checked(object s, RoutedEventArgs e)
+    {
+        if (_view == null) return;
+        _club = s == ClubNow ? ClubAdvice.ReplaceNow : s == ClubSoon ? ClubAdvice.ReplaceSoon : s == ClubListen ? ClubAdvice.Listen : s == ClubGood ? ClubAdvice.Good : null;
+        ApplyFilter();
+    }
+
+    /// <summary>Los dos filtros se combinan: por ejemplo, falsas que aun así son aptas.</summary>
+    void ApplyFilter()
+    {
+        _filtering = _filter != null || _club != null;
+        _view.Filter = _filtering ? o => o is Track t && (_filter == null || t.Verdict == _filter) && (_club == null || t.Club == _club) : null;
     }
 
     void List_SelectionChanged(object s, SelectionChangedEventArgs e) => ShowTrack(List.SelectedItem as Track);
@@ -209,6 +234,7 @@ public partial class MainWindow : Window
         var r = t!.Result!;
         DVerdict.Text = t.VerdictText; DVerdict.Foreground = Paint.VerdictBrush(r.Verdict); DName.Text = t.Name;
         DDeclared.Text = r.Declared == "" ? "—" : r.Declared; DReal.Text = r.RealQuality == "" ? "—" : r.RealQuality; DConfidence.Text = r.Confidence == "" ? "—" : char.ToUpper(r.Confidence[0]) + r.Confidence[1..];
+        DClub.Text = "Discoteca: " + t.ClubText.ToLower(); DClub.Foreground = Paint.ClubBrush(r.Club); DClubReason.Text = r.ClubReason;
         DReason.Text = r.Reason; DNotes.Text = string.Join("\n\n", r.Notes);
         SpectrumBusy.Visibility = Visibility.Visible; SpectrumBusy.Text = "Dibujando el espectrograma…";
         if (r.Verdict == Verdict.Error) { SpectrumBusy.Text = "No hay espectrograma de este archivo"; return; }
@@ -318,9 +344,9 @@ public partial class MainWindow : Window
     internal string Report()
     {
         static string Q(string v) => "\"" + (v.Length > 0 && "=+-@".Contains(v[0]) ? "'" + v : v).Replace("\"", "\"\"") + "\"";
-        var sb = new StringBuilder("Resultado;Canción;Dice ser;Es en realidad;Agudos hasta;Seguridad;Explicación;Avisos;Carpeta\r\n");
-        foreach (var t in _tracks.Where(t => t.Result != null).OrderBy(t => t.Severity).ThenBy(t => t.Name))
-            sb.AppendJoin(';', ((string[])[t.VerdictText, t.Name, t.Declared, t.RealQuality, t.CutoffText, t.Confidence, t.Reason, string.Join(" ", t.Result!.Notes), t.Folder]).Select(Q)).Append("\r\n");
+        var sb = new StringBuilder("Discoteca;Consejo;Resultado;Canción;Dice ser;Es en realidad;Agudos hasta;Seguridad;Explicación;Avisos;Carpeta\r\n");
+        foreach (var t in _tracks.Where(t => t.Result != null).OrderBy(t => t.ClubOrder).ThenBy(t => t.Severity).ThenBy(t => t.Name))
+            sb.AppendJoin(';', ((string[])[t.ClubText, t.Result!.ClubReason, t.VerdictText, t.Name, t.Declared, t.RealQuality, t.CutoffText, t.Confidence, t.Reason, string.Join(" ", t.Result!.Notes), t.Folder]).Select(Q)).Append("\r\n");
         return sb.ToString();
     }
 
@@ -349,6 +375,8 @@ public partial class MainWindow : Window
     internal bool Busy => _pending > 0 || !_queue.Updates.IsEmpty;
     internal bool PictureReady => SpectrumBusy.Visibility != Visibility.Visible;
     internal int Pending => _pending;
+    internal void FilterReplace() => ClubNow.IsChecked = true;
+    internal int Shown => List.Items.Count;
     internal void PressPause() => Pause_Click(PauseButton, new());
     internal void PressStop() => Stop_Click(this, new());
     internal ContextMenu OpenMenu() { More_Click(MoreButton, new()); return _menu!; }

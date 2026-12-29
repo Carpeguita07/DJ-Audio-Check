@@ -7,7 +7,8 @@ namespace DJAudioCheck;
 static class Program
 {
     /// <summary>Datos del usuario. Fuera de la carpeta del programa, para que sobrevivan a las actualizaciones.</summary>
-    public static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DJ Audio Check");
+    public static readonly string DataDir = Environment.GetCommandLineArgs() is [_, "--probar", var dir, ..] ? Path.Combine(dir, "datos")   // las pruebas no tocan los datos reales
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DJ Audio Check");
 
     [STAThread]
     static void Main(string[] args)

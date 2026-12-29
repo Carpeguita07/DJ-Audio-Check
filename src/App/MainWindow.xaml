@@ -1,5 +1,5 @@
 <Window x:Class="DJAudioCheck.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:DJAudioCheck"
-        Title="DJ Audio Check" Width="1280" Height="860" MinWidth="980" MinHeight="620" Background="{StaticResource Bg}" Foreground="{StaticResource Fg}" FontFamily="Segoe UI" FontSize="13"
+        Title="DJ Audio Check" Width="1280" Height="860" MinWidth="1040" MinHeight="720" Background="{StaticResource Bg}" Foreground="{StaticResource Fg}" FontFamily="Segoe UI" FontSize="13"
         WindowStartupLocation="CenterScreen" AllowDrop="True" Icon="Assets/icono.ico" UseLayoutRounding="True">
   <Window.Resources><l:VerdictBrushConverter x:Key="VB"/></Window.Resources>
   <Grid>
@@ -22,13 +22,31 @@
         </StackPanel>
       </DockPanel>
 
-      <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,14,0,12">
-        <RadioButton x:Name="TileAll" Style="{StaticResource Tile}" Tag="Todas" IsChecked="True" Checked="Filter_Checked"><TextBlock x:Name="NAll" Text="0" FontSize="20" FontWeight="SemiBold"/></RadioButton>
-        <RadioButton x:Name="TileFake" Style="{StaticResource Tile}" Tag="Falsas" Checked="Filter_Checked"><TextBlock x:Name="NFake" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#FF6B6B"/></RadioButton>
-        <RadioButton x:Name="TileDoubt" Style="{StaticResource Tile}" Tag="Dudosas" Checked="Filter_Checked"><TextBlock x:Name="NDoubt" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#FFD76E"/></RadioButton>
-        <RadioButton x:Name="TileReal" Style="{StaticResource Tile}" Tag="Auténticas" Checked="Filter_Checked"><TextBlock x:Name="NReal" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#2DD4A0"/></RadioButton>
-        <RadioButton x:Name="TileLow" Style="{StaticResource Tile}" Tag="Baja calidad" Checked="Filter_Checked"><TextBlock x:Name="NLow" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#FF9F5A"/></RadioButton>
-        <RadioButton x:Name="TileError" Style="{StaticResource Tile}" Tag="Con error" Checked="Filter_Checked" Visibility="Collapsed"><TextBlock x:Name="NError" Text="0" FontSize="20" FontWeight="SemiBold"/></RadioButton>
+      <StackPanel Grid.Row="1" Margin="0,14,0,12">
+        <WrapPanel>
+          <StackPanel Margin="0,0,18,8">
+            <TextBlock Text="¿Es lo que dice ser?" Foreground="{StaticResource Dim}" FontSize="12" Margin="2,0,0,5"/>
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="TileAll" Style="{StaticResource Tile}" Tag="Todas" IsChecked="True" Checked="Filter_Checked"><TextBlock x:Name="NAll" Text="0" FontSize="20" FontWeight="SemiBold"/></RadioButton>
+              <RadioButton x:Name="TileFake" Style="{StaticResource Tile}" Tag="Falsas" Checked="Filter_Checked"><TextBlock x:Name="NFake" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#FF6B6B"/></RadioButton>
+              <RadioButton x:Name="TileDoubt" Style="{StaticResource Tile}" Tag="Dudosas" Checked="Filter_Checked"><TextBlock x:Name="NDoubt" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#FFD76E"/></RadioButton>
+              <RadioButton x:Name="TileReal" Style="{StaticResource Tile}" Tag="Auténticas" Checked="Filter_Checked"><TextBlock x:Name="NReal" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#2DD4A0"/></RadioButton>
+              <RadioButton x:Name="TileLow" Style="{StaticResource Tile}" Tag="Baja calidad" Checked="Filter_Checked"><TextBlock x:Name="NLow" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#FF9F5A"/></RadioButton>
+              <RadioButton x:Name="TileError" Style="{StaticResource Tile}" Tag="Con error" Checked="Filter_Checked" Visibility="Collapsed"><TextBlock x:Name="NError" Text="0" FontSize="20" FontWeight="SemiBold"/></RadioButton>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Margin="0,0,0,8">
+            <TextBlock Text="¿Sirve para discoteca?" Foreground="{StaticResource Dim}" FontSize="12" Margin="2,0,0,5"/>
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="ClubAll" Style="{StaticResource Tile}" GroupName="discoteca" Tag="Todas" IsChecked="True" Checked="Club_Checked"><TextBlock x:Name="CAll" Text="0" FontSize="20" FontWeight="SemiBold"/></RadioButton>
+              <RadioButton x:Name="ClubNow" Style="{StaticResource Tile}" GroupName="discoteca" Tag="Sustituir ya" Checked="Club_Checked"><TextBlock x:Name="CNow" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#FF6B6B"/></RadioButton>
+              <RadioButton x:Name="ClubSoon" Style="{StaticResource Tile}" GroupName="discoteca" Tag="Mejor sustituir" Checked="Club_Checked"><TextBlock x:Name="CSoon" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#FF9F5A"/></RadioButton>
+              <RadioButton x:Name="ClubListen" Style="{StaticResource Tile}" GroupName="discoteca" Tag="Escuchar antes" Checked="Club_Checked"><TextBlock x:Name="CListen" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#FFD76E"/></RadioButton>
+              <RadioButton x:Name="ClubGood" Style="{StaticResource Tile}" GroupName="discoteca" Tag="Aptas" Checked="Club_Checked"><TextBlock x:Name="CGood" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#2DD4A0"/></RadioButton>
+            </StackPanel>
+          </StackPanel>
+        </WrapPanel>
+        <TextBlock x:Name="Conclusion" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold" Margin="2,2,0,0" Visibility="Collapsed"/>
       </StackPanel>
 
       <Border Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="10" BorderBrush="{StaticResource Line}" BorderThickness="1">
@@ -42,9 +60,12 @@
                   <StackPanel Orientation="Horizontal"><Ellipse Width="9" Height="9" Fill="{Binding Verdict, Converter={StaticResource VB}}" Margin="0,1,9,0"/><TextBlock Text="{Binding VerdictText}" Foreground="{Binding Verdict, Converter={StaticResource VB}}" FontWeight="SemiBold"/></StackPanel>
                 </DataTemplate></DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="Discoteca" Width="140" SortMemberPath="ClubOrder">
+                <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding ClubText}" Foreground="{Binding Club, Converter={StaticResource VB}}" FontWeight="SemiBold"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
               <DataGridTextColumn Header="Canción" Width="*" Binding="{Binding Name, Mode=OneWay}"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
-              <DataGridTextColumn Header="Dice ser" Width="185" Binding="{Binding Declared, Mode=OneWay}"/>
-              <DataGridTextColumn Header="Es en realidad" Width="200" Binding="{Binding RealQuality, Mode=OneWay}"/>
+              <DataGridTextColumn Header="Dice ser" Width="170" Binding="{Binding Declared, Mode=OneWay}"/>
+              <DataGridTextColumn Header="Es en realidad" Width="175" Binding="{Binding RealQuality, Mode=OneWay}"/>
               <DataGridTextColumn Header="Agudos hasta" Width="115" Binding="{Binding CutoffText, Mode=OneWay}" SortMemberPath="CutoffHz"/>
               <DataGridTextColumn Header="Duración" Width="90" Binding="{Binding DurationText, Mode=OneWay}" SortMemberPath="Duration"/>
             </DataGrid.Columns>
@@ -79,6 +100,9 @@
                     <TextBlock Text="Es en realidad" Foreground="{StaticResource Dim}" Grid.Row="1" Margin="0,3"/><TextBlock x:Name="DReal" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3"/>
                     <TextBlock Text="Seguridad" Foreground="{StaticResource Dim}" Grid.Row="2"/><TextBlock x:Name="DConfidence" Grid.Row="2" Grid.Column="1"/>
                   </Grid>
+                  <Border Background="{StaticResource Panel2}" CornerRadius="8" Padding="12,9" Margin="0,12,0,0"><StackPanel>
+                    <TextBlock x:Name="DClub" FontWeight="Bold"/><TextBlock x:Name="DClubReason" TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="18"/>
+                  </StackPanel></Border>
                   <TextBlock x:Name="DReason" TextWrapping="Wrap" Margin="0,12,0,0" LineHeight="19"/>
                   <TextBlock x:Name="DNotes" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{StaticResource Dim}" LineHeight="18"/>
                 </StackPanel>
