@@ -31,6 +31,14 @@ public class ClubTests
     [InlineData(16800, -1, ClubAdvice.Listen)]     // agudos demasiado débiles para fiarse del corte
     public void Fakes(double cut, int source, ClubAdvice expected) => Assert.Equal(expected, Rate(Verdict.Fake, "mp3", 320, cut, source));
 
+    [Fact]
+    public void IssuesAreCombined()
+    {
+        var m = new Measurements { Info = new SourceInfo { Codec = "pcm_s24le" }, DecodeErrors = 1, ClippedPercent = 1, Mono = true, PaddedTo24 = true };
+        Assert.Equal(Issues.Damaged | Issues.Clipped | Issues.Mono | Issues.Inflated, Club.IssuesOf(m, new Judgement(Verdict.Real, "", "", "", 0, [])));
+        Assert.Equal(Issues.None, Club.IssuesOf(new Measurements(), new Judgement(Verdict.Real, "", "", "", 0, [])));
+    }
+
     [Fact] public void DoubtfulIsNotCondemned() => Assert.Equal(ClubAdvice.Listen, Rate(Verdict.Doubtful, "mp3", 320, 16800));
     [Fact] public void DamagedNeedsListening() => Assert.Equal(ClubAdvice.Listen, Rate(Verdict.Real, "mp3", 320, errors: 20));
 }
