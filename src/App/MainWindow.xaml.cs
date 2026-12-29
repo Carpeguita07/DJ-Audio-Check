@@ -41,6 +41,8 @@ public partial class MainWindow : Window
     readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(3) };
     readonly LinkedList<(string Path, Spectrogram S, BitmapSource B)> _pictures = [];
     readonly string[] _args;
+    readonly DispatcherTimer _searchTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    readonly bool _ready;
     CancellationTokenSource? _pictureCts;
     ContextMenu? _menu;
     Verdict? _filter; ClubAdvice? _club; bool _filtering;
@@ -53,6 +55,8 @@ public partial class MainWindow : Window
         _queue = new(_cache);
         _view = CollectionViewSource.GetDefaultView(_tracks);
         List.ItemsSource = _view;
+        _searchTimer.Tick += (_, _) => ApplyFilter();
+        FillFilters(); _ready = true;
         Core.Decoder.FfmpegPath = Path.Combine(AppContext.BaseDirectory, "ffmpeg.exe");
         VersionText.Text = "Versión " + _updater.CurrentVersion;
         _timer.Tick += (_, _) => Drain();
@@ -135,13 +139,14 @@ public partial class MainWindow : Window
         SetStatus();
     }
 
-    void RefreshView() { var sel = List.SelectedItem; _view.Refresh(); if (sel != null && List.SelectedItem == null && List.Items.Contains(sel)) List.SelectedItem = sel; }
+    void RefreshView() { var sel = List.SelectedItem; _view.Refresh(); if (sel != null && List.SelectedItem == null && List.Items.Contains(sel)) List.SelectedItem = sel; ShowMatches(); }
 
     void Counters()
     {
         int[] n = new int[5]; foreach (var t in _tracks) if (t.Verdict is { } v) n[(int)v]++;
         NAll.Text = _tracks.Count.ToString("N0"); NReal.Text = n[(int)Verdict.Real].ToString("N0"); NFake.Text = n[(int)Verdict.Fake].ToString("N0");
         NDoubt.Text = n[(int)Verdict.Doubtful].ToString("N0"); NLow.Text = n[(int)Verdict.LowQuality].ToString("N0"); NError.Text = n[(int)Verdict.Error].ToString("N0");
+        UpdateFormats(); ShowMatches();
         int[] c = new int[4]; foreach (var t in _tracks) if (t.Club is { } a) c[(int)a]++;
         CAll.Text = NAll.Text; CNow.Text = c[0].ToString("N0"); CSoon.Text = c[1].ToString("N0"); CListen.Text = c[2].ToString("N0"); CGood.Text = c[3].ToString("N0");
         Conclusion.Visibility = c.Sum() > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -214,11 +219,73 @@ public partial class MainWindow : Window
         ApplyFilter();
     }
 
-    /// <summary>Los dos filtros se combinan: por ejemplo, falsas que aun así son aptas.</summary>
+    /// <summary>Una opción de los desplegables. Sin condición = no filtra.</summary>
+    internal sealed record Choice(string Text, Func<TrackResult, bool>? Test = null) { public override string ToString() => Text; }
+
+    void FillFilters()
+    {
+        Choice Has(string text, Issues i) => new(text, r => r.Issues.HasFlag(i));
+        Choice Rate(string text, Func<TrackResult, int> of, int min, int max) => new(text, r => of(r) >= min && of(r) <= max);
+        FIssue.ItemsSource = (Choice[])[new("Problemas: todos"), Has("Dañadas o con errores", Issues.Damaged), Has("Con saturación", Issues.Clipped), Has("En mono", Issues.Mono),
+            Has("24 bits o alta resolución falsos", Issues.Inflated), Has("En silencio", Issues.Silent), new("Sin ningún problema", r => r.Issues == Issues.None)];
+        static int D(TrackResult r) => r.Kbps; static int R(TrackResult r) => r.RealKbps;
+        FKbps.ItemsSource = (Choice[])[new("Dice ser: todos"), Rate("Sin pérdida", D, 1411, 1411), Rate("320 kbps", D, 310, 1410), Rate("De 224 a 319 kbps", D, 224, 309),
+            Rate("De 161 a 223 kbps", D, 161, 223), Rate("De 129 a 160 kbps", D, 129, 160), Rate("128 kbps o menos", D, 1, 128)];
+        FReal.ItemsSource = (Choice[])[new("Calidad real: todas"), Rate("Sin pérdida", R, 1411, 1411), Rate("Unos 320 kbps", R, 310, 1410), Rate("De 224 a 319 kbps", R, 224, 309),
+            Rate("De 161 a 223 kbps", R, 161, 223), Rate("De 129 a 160 kbps", R, 129, 160), Rate("128 kbps o menos", R, 1, 128), new("No se puede asegurar", r => r.RealKbps == 0)];
+        FFormat.ItemsSource = (Choice[])[new("Formato: todos")];
+        foreach (var c in Combos) c.SelectedIndex = 0;
+    }
+
+    ComboBox[] Combos => [FIssue, FFormat, FKbps, FReal];
+
+    /// <summary>Ofrece solo los formatos que hay en la lista.</summary>
+    void UpdateFormats()
+    {
+        var now = _tracks.Select(t => t.Result?.Format).Where(f => !string.IsNullOrEmpty(f)).Distinct().Order().ToList();
+        if (now.SequenceEqual(FFormat.Items.Cast<Choice>().Skip(1).Select(c => c.Text))) return;
+        string? old = (FFormat.SelectedItem as Choice)?.Text;
+        var items = now.Select(f => new Choice(f!, r => r.Format == f)).Prepend(new("Formato: todos")).ToArray();
+        FFormat.ItemsSource = items; FFormat.SelectedItem = items.FirstOrDefault(c => c.Text == old) ?? items[0];
+    }
+
+    void Filter_Changed(object s, SelectionChangedEventArgs e) { if (((ComboBox)s).SelectedItem != null) ApplyFilter(); }
+
+    void Search_Changed(object s, TextChangedEventArgs e)
+    {
+        FTextHint.Visibility = FText.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+        _searchTimer.Stop(); _searchTimer.Start();      // con miles de canciones, no filtrar en cada letra
+    }
+
+    void ClearFilters_Click(object s, RoutedEventArgs e)
+    {
+        TileAll.IsChecked = ClubAll.IsChecked = true; FText.Text = "";
+        foreach (var c in Combos) c.SelectedIndex = 0;
+        ApplyFilter();
+    }
+
+    /// <summary>Todos los filtros se combinan: solo se ven las canciones que los cumplen todos.</summary>
     void ApplyFilter()
     {
-        _filtering = _filter != null || _club != null;
-        _view.Filter = _filtering ? o => o is Track t && (_filter == null || t.Verdict == _filter) && (_club == null || t.Club == _club) : null;
+        if (_view == null || !_ready) return;
+        _searchTimer.Stop();
+        var tests = Combos.Select(c => (c.SelectedItem as Choice)?.Test).OfType<Func<TrackResult, bool>>().ToArray();
+        foreach (var c in Combos) c.Tag = c.SelectedIndex > 0 ? "activo" : null;
+        string[] words = FText.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries); var cmp = System.Globalization.CultureInfo.CurrentCulture.CompareInfo;
+        const System.Globalization.CompareOptions Loose = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        bool needResult = _filter != null || _club != null || tests.Length > 0;
+        _filtering = needResult || words.Length > 0;
+        _view.Filter = !_filtering ? null : o => o is Track t && (!needResult || t.Result is { } r && (_filter == null || r.Verdict == _filter) && (_club == null || r.Club == _club) && tests.All(f => f(r)))
+            && words.All(p => cmp.IndexOf(t.Path, p, Loose) >= 0);
+        ClearFilters.IsEnabled = _filtering;
+        ShowMatches();
+    }
+
+    void ShowMatches()
+    {
+        NoMatches.Visibility = _filtering && _tracks.Count > 0 && List.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClearFilters.Content = _filtering ? $"Quitar filtros ({List.Items.Count:N0})" : "Quitar filtros";
+        ClearFilters.ToolTip = _filtering ? $"Se ven {List.Items.Count:N0} de {_tracks.Count:N0}" : null;
     }
 
     void List_SelectionChanged(object s, SelectionChangedEventArgs e) => ShowTrack(List.SelectedItem as Track);
@@ -375,6 +442,22 @@ public partial class MainWindow : Window
     internal bool Busy => _pending > 0 || !_queue.Updates.IsEmpty;
     internal bool PictureReady => SpectrumBusy.Visibility != Visibility.Visible;
     internal int Pending => _pending;
+    /// <summary>Prueba cada opción de los desplegables y devuelve cuántas canciones deja ver y cuántas debería.</summary>
+    internal IEnumerable<(string Name, int Shown, int Expected)> TryFilters()
+    {
+        foreach (var c in Combos)
+        {
+            foreach (var o in c.Items.Cast<Choice>().ToArray())
+            {
+                c.SelectedItem = o;
+                yield return (o.Text, List.Items.Count, _tracks.Count(t => o.Test == null || t.Result != null && o.Test(t.Result)));
+            }
+            c.SelectedIndex = 0;
+        }
+    }
+    internal void SetFilters(int issue, int kbps, string text) { FIssue.SelectedIndex = issue; FKbps.SelectedIndex = kbps; FText.Text = text; ApplyFilter(); }
+    internal FrameworkElement OpenIssues(bool open) { FIssue.IsDropDownOpen = open; return (FrameworkElement)((System.Windows.Controls.Primitives.Popup)FIssue.Template.FindName("PART_Popup", FIssue)).Child; }
+    internal void ResetFilters() => ClearFilters_Click(this, new());
     internal void FilterReplace() => ClubNow.IsChecked = true;
     internal int Shown => List.Items.Count;
     internal void PressPause() => Pause_Click(PauseButton, new());

@@ -8,7 +8,7 @@ namespace DJAudioCheck;
 sealed class ResultCache
 {
     /// <summary>Subir este número cuando cambie el motor, para que no se usen veredictos antiguos.</summary>
-    const int EngineVersion = 2;
+    const int EngineVersion = 3;
     const int MaxEntries = 50000;
     static readonly string File_ = Path.Combine(Program.DataDir, "resultados.json");
     sealed record Stored(int Engine, Dictionary<string, TrackResult> Items);

@@ -9,7 +9,7 @@ public enum TrackState { Pending, Running, Done }
 /// <summary>Resultado de una canción en la forma en que se enseña y se guarda.</summary>
 public sealed record TrackResult(Verdict Verdict, string Confidence, string Declared, string RealQuality, string Reason, double CutoffHz,
     double Duration, int SampleRate, bool Lossless, string[] Notes, float[]? Mp3Curve,
-    ClubAdvice Club, string ClubReason)
+    ClubAdvice Club, string ClubReason, string Format, int Kbps, int RealKbps, Issues Issues)
 {
     public static TrackResult From(Measurements m, Judgement j)
     {
@@ -18,10 +18,11 @@ public sealed record TrackResult(Verdict Verdict, string Confidence, string Decl
         string bits = i.BitsPerSample > 0 && i.IsLossless ? $" {i.BitsPerSample} bits" : "";
         string declared = i.IsLossless ? $"{kind}{bits} {i.SampleRate / 1000.0:0.#} kHz" : $"{kind} {i.Kbps} kbps{(i.Vbr ? " VBR" : "")}";
         var (club, why) = Core.Club.Rate(m, j);
-        return new(j.Verdict, j.Confidence, declared, j.RealQuality, j.Reason, j.CutoffHz, m.Duration, i.SampleRate, i.IsLossless, [.. j.Notes], m.Mp3Curve, club, why);
+        return new(j.Verdict, j.Confidence, declared, j.RealQuality, j.Reason, j.CutoffHz, m.Duration, i.SampleRate, i.IsLossless, [.. j.Notes], m.Mp3Curve, club, why,
+            kind, i.IsLossless ? 1411 : i.Kbps, Core.Club.RealKbps(m, j), Core.Club.IssuesOf(m, j));
     }
 
-    public static TrackResult Failed(string message) => new(Verdict.Error, "", "", "", message, 0, 0, 0, false, [], null, ClubAdvice.ReplaceNow, "El archivo no se puede leer: descárgalo de nuevo.");
+    public static TrackResult Failed(string message) => new(Verdict.Error, "", "", "", message, 0, 0, 0, false, [], null, ClubAdvice.ReplaceNow, "El archivo no se puede leer: descárgalo de nuevo.", "", 0, 0, Issues.Damaged);
 }
 
 public sealed class Track(string path) : INotifyPropertyChanged
@@ -41,6 +42,9 @@ public sealed class Track(string path) : INotifyPropertyChanged
     public string ClubText => _r == null ? "" : Label(_r.Club);
     /// <summary>Primero lo más urgente; lo que falta por analizar, al final.</summary>
     public int ClubOrder => _r == null ? 9 : (int)_r.Club;
+    /// <summary>1411 = sin pérdida; 0 = no se sabe.</summary>
+    public int Kbps => _r?.Kbps ?? 0;
+    public int RealKbps => _r?.RealKbps ?? 0;
     public string Declared => _r?.Declared ?? "";
     public string RealQuality => _r?.RealQuality ?? "";
     public string Reason => _r?.Reason ?? "";

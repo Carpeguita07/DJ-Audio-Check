@@ -41,8 +41,14 @@ static class SelfTest
             w.FilterReplace(); await Task.Delay(300); Shot(w, Path.Combine(dir, "filtro.png"));
             int expected = w.Tracks.Count(t => t.Club == ClubAdvice.ReplaceNow);
             if (w.Shown != expected) throw new Exception($"El filtro enseña {w.Shown} y debería enseñar {expected}");
+            w.ResetFilters(); if (w.Shown != w.Tracks.Count) throw new Exception("Quitar filtros no enseña todas");
+            var filters = w.TryFilters().ToList(); File.WriteAllLines(Path.Combine(dir, "filtros.txt"), filters.Select(f => $"{(f.Shown == f.Expected ? "BIEN " : "FALLO")} {f.Name}: {f.Shown}"));
+            if (filters.Any(f => f.Shown != f.Expected)) throw new Exception("Algún filtro falla, ver filtros.txt");
+            w.SetFilters(0, 2, "TÉMA 0"); await Task.Delay(200); Shot(w, Path.Combine(dir, "filtros.png")); w.ResetFilters();
+            var list = w.OpenIssues(true); await Task.Delay(300); Save(list, (int)list.ActualWidth, (int)list.ActualHeight, Path.Combine(dir, "desplegable.png")); w.OpenIssues(false);
+            var (oldW, oldH) = (w.Width, w.Height); (w.Width, w.Height) = (w.MinWidth, w.MinHeight); w.Select(w.Tracks[0]); await Task.Delay(1000); Shot(w, Path.Combine(dir, "minima.png")); (w.Width, w.Height) = (oldW, oldH);
             File.WriteAllLines(Path.Combine(dir, "resumen.txt"), [$"{w.Tracks.Count} canciones en {secs:F1} s; mayor parón de la ventana: {worst:F0} ms; memoria {Environment.WorkingSet >> 20} MB",
-                .. w.Tracks.Select(t => $"{t.VerdictText}\t{t.ClubText}\t{t.Name}\t{t.Declared}\t{t.RealQuality}\t{t.Reason}")]);
+                .. w.Tracks.Select(t => $"{t.VerdictText}\t{t.ClubText}\t{t.Name}\t{t.Declared}\t{t.RealQuality}\t{t.Reason}\t{t.Kbps}\t{t.RealKbps}\t{t.Result?.Issues}")]);
             Application.Current.Shutdown(0);
         }
         catch (Exception e) { File.WriteAllText(Path.Combine(dir, "resumen.txt"), "ERROR " + e); Application.Current.Shutdown(1); }
@@ -64,8 +70,7 @@ static class SelfTest
         w.AddPaths(files); await Task.Delay(300); while (w.Busy) await Task.Delay(50);
         Check($"al volver a añadir se completan las {total}", w.Tracks.Count == total && w.Tracks.All(t => t.Result is { Verdict: not Verdict.Error }));
         var m = w.OpenMenu(); await Task.Delay(300);
-        var b = new RenderTargetBitmap((int)m.ActualWidth, (int)m.ActualHeight, 96, 96, PixelFormats.Pbgra32); b.Render(m); m.IsOpen = false;
-        var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(b)); using (var f = File.Create(Path.Combine(dir, "menu.png"))) e.Save(f);
+        Save(m, (int)m.ActualWidth, (int)m.ActualHeight, Path.Combine(dir, "menu.png")); m.IsOpen = false;
         File.WriteAllLines(Path.Combine(dir, "resumen.txt"), log);
         Application.Current.Shutdown(log.All(l => l.StartsWith("BIEN")) ? 0 : 1);
     }
@@ -94,7 +99,12 @@ static class SelfTest
     {
         w.UpdateLayout(); var c = (FrameworkElement)w.Content; int W = (int)(c.ActualWidth + c.Margin.Left * 2), H = (int)(c.ActualHeight + c.Margin.Top * 2);
         var v = new DrawingVisual(); using (var d = v.RenderOpen()) { d.DrawRectangle(w.Background, null, new(0, 0, W, H)); d.DrawRectangle(new VisualBrush(c) { Stretch = Stretch.None }, null, new(0, 0, W, H)); }
-        var b = new RenderTargetBitmap(W, H, 96, 96, PixelFormats.Pbgra32); b.Render(v);
+        Save(v, W, H, file);
+    }
+
+    static void Save(Visual v, int width, int height, string file)
+    {
+        var b = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32); b.Render(v);
         var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(b)); using var f = File.Create(file); e.Save(f);
     }
 }

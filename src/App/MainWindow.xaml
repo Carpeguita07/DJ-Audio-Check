@@ -5,7 +5,7 @@
   <Grid>
     <Grid Margin="18,14,18,12">
       <Grid.RowDefinitions>
-        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="140"/><RowDefinition Height="8"/><RowDefinition x:Name="DetailRow" Height="1.15*" MinHeight="220"/><RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="110"/><RowDefinition Height="8"/><RowDefinition x:Name="DetailRow" Height="1.15*" MinHeight="180"/><RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
       <DockPanel>
@@ -46,6 +46,19 @@
             </StackPanel>
           </StackPanel>
         </WrapPanel>
+        <DockPanel Margin="0,2,0,8">
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+            <ComboBox x:Name="FIssue" Width="172" SelectionChanged="Filter_Changed" AutomationProperties.Name="Problemas"/>
+            <ComboBox x:Name="FFormat" Width="138" SelectionChanged="Filter_Changed" AutomationProperties.Name="Formato"/>
+            <ComboBox x:Name="FKbps" Width="172" SelectionChanged="Filter_Changed" AutomationProperties.Name="Kbps que dice tener"/>
+            <ComboBox x:Name="FReal" Width="188" SelectionChanged="Filter_Changed" AutomationProperties.Name="Calidad real"/>
+          </StackPanel>
+          <Button x:Name="ClearFilters" DockPanel.Dock="Right" Content="Quitar filtros" Click="ClearFilters_Click" Padding="12,6" IsEnabled="False"/>
+          <Grid Margin="0,0,8,0">
+            <TextBox x:Name="FText" TextChanged="Search_Changed" AutomationProperties.Name="Buscar por nombre o carpeta"/>
+            <TextBlock x:Name="FTextHint" Text="Buscar…" Foreground="{StaticResource Dim}" Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+        </DockPanel>
         <TextBlock x:Name="Conclusion" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold" Margin="2,2,0,0" Visibility="Collapsed"/>
       </StackPanel>
 
@@ -64,12 +77,13 @@
                 <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding ClubText}" Foreground="{Binding Club, Converter={StaticResource VB}}" FontWeight="SemiBold"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
               <DataGridTextColumn Header="Canción" Width="*" Binding="{Binding Name, Mode=OneWay}"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
-              <DataGridTextColumn Header="Dice ser" Width="170" Binding="{Binding Declared, Mode=OneWay}"/>
-              <DataGridTextColumn Header="Es en realidad" Width="175" Binding="{Binding RealQuality, Mode=OneWay}"/>
+              <DataGridTextColumn Header="Dice ser" Width="170" Binding="{Binding Declared, Mode=OneWay}" SortMemberPath="Kbps"/>
+              <DataGridTextColumn Header="Es en realidad" Width="175" Binding="{Binding RealQuality, Mode=OneWay}" SortMemberPath="RealKbps"/>
               <DataGridTextColumn Header="Agudos hasta" Width="115" Binding="{Binding CutoffText, Mode=OneWay}" SortMemberPath="CutoffHz"/>
               <DataGridTextColumn Header="Duración" Width="90" Binding="{Binding DurationText, Mode=OneWay}" SortMemberPath="Duration"/>
             </DataGrid.Columns>
           </DataGrid>
+          <TextBlock x:Name="NoMatches" Text="Ninguna canción cumple esos filtros" Foreground="{StaticResource Dim}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/>
           <StackPanel x:Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
             <TextBlock Text="Arrastra aquí tus canciones o carpetas enteras" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center"/>
             <TextBlock Text="Puedes soltar miles a la vez. MP3, WAV, FLAC, AIFF, M4A, AAC, OGG, OPUS, WMA y más." Foreground="{StaticResource Dim}" Margin="0,8,0,0" HorizontalAlignment="Center"/>
