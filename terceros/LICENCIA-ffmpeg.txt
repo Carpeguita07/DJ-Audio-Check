@@ -1,0 +1,7 @@
+DJ Audio Check incluye ffmpeg.exe sin modificar y lo usa como programa aparte para leer los archivos de audio.
+
+ffmpeg 9.0.2, compilación "essentials" de https://www.gyan.dev/ffmpeg/builds/
+distribuida en el paquete imageio-ffmpeg 0.8.2 (https://pypi.org/project/imageio-ffmpeg/0.8.2/).
+
+Licencia: GNU General Public License, versión 3 (https://www.gnu.org/licenses/gpl-3.0.html).
+Código fuente: https://ffmpeg.org/download.html y https://github.com/FFmpeg/FFmpeg/tree/n9.0.2
