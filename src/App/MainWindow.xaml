@@ -1,6 +1,6 @@
 <Window x:Class="DJAudioCheck.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:DJAudioCheck"
         Title="DJ Audio Check" Width="1280" Height="860" MinWidth="1040" MinHeight="720" Background="{StaticResource Bg}" Foreground="{StaticResource Fg}" FontFamily="Segoe UI" FontSize="13"
-        WindowStartupLocation="CenterScreen" AllowDrop="True" Icon="Assets/icono.ico" UseLayoutRounding="True">
+        WindowStartupLocation="CenterScreen" WindowState="Maximized" AllowDrop="True" Icon="Assets/icono.ico" UseLayoutRounding="True">
   <Window.Resources><l:VerdictBrushConverter x:Key="VB"/></Window.Resources>
   <Grid>
     <Grid Margin="18,14,18,12">
@@ -17,12 +17,14 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
           <Button x:Name="UpdateButton" Visibility="Collapsed" Click="Update_Click" Background="#3B5BDB" Margin="0,0,10,0"/>
           <Button x:Name="MoreButton" Content="Más opciones" Click="More_Click" Margin="0,0,10,0"/>
-          <Button Content="Añadir carpeta" Click="AddFolder_Click" Margin="0,0,10,0"/>
-          <Button Content="Añadir canciones" Style="{StaticResource Main}" Click="AddFiles_Click"/>
+          <StackPanel x:Name="HeadAdd" Orientation="Horizontal">
+            <Button Content="Añadir carpeta" Click="AddFolder_Click" Margin="0,0,10,0"/>
+            <Button Content="Añadir canciones" Style="{StaticResource Main}" Click="AddFiles_Click"/>
+          </StackPanel>
         </StackPanel>
       </DockPanel>
 
-      <StackPanel Grid.Row="1" Margin="0,14,0,12">
+      <StackPanel x:Name="FilterPanel" Grid.Row="1" Margin="0,14,0,12">
         <WrapPanel>
           <StackPanel Margin="0,0,18,8">
             <TextBlock Text="¿Es lo que dice ser?" Foreground="{StaticResource Dim}" FontSize="12" Margin="2,0,0,5"/>
@@ -62,7 +64,7 @@
         <TextBlock x:Name="Conclusion" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold" Margin="2,2,0,0" Visibility="Collapsed"/>
       </StackPanel>
 
-      <Border Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="10" BorderBrush="{StaticResource Line}" BorderThickness="1">
+      <Border x:Name="ListPanel" Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="10" BorderBrush="{StaticResource Line}" BorderThickness="1">
         <Grid>
           <DataGrid x:Name="List" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="None" Background="Transparent" BorderThickness="0" RowHeight="32"
                     SelectionMode="Extended" CanUserAddRows="False" CanUserResizeRows="False" CanUserReorderColumns="False" EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
@@ -84,16 +86,12 @@
             </DataGrid.Columns>
           </DataGrid>
           <TextBlock x:Name="NoMatches" Text="Ninguna canción cumple esos filtros" Foreground="{StaticResource Dim}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/>
-          <StackPanel x:Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
-            <TextBlock Text="Arrastra aquí tus canciones o carpetas enteras" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-            <TextBlock Text="Puedes soltar miles a la vez. MP3, WAV, FLAC, AIFF, M4A, AAC, OGG, OPUS, WMA y más." Foreground="{StaticResource Dim}" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-          </StackPanel>
         </Grid>
       </Border>
 
-      <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext"/>
+      <GridSplitter x:Name="Splitter" Grid.Row="3" HorizontalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext"/>
 
-      <Border Grid.Row="4" Background="{StaticResource Panel}" CornerRadius="10" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="16,12">
+      <Border x:Name="DetailPanel" Grid.Row="4" Background="{StaticResource Panel}" CornerRadius="10" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="16,12">
         <Grid>
           <TextBlock x:Name="DetailHint" Text="Selecciona una canción para ver su espectrograma" Foreground="{StaticResource Dim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           <Grid x:Name="Detail" Visibility="Hidden">
@@ -131,6 +129,21 @@
           </Grid>
         </Grid>
       </Border>
+
+      <!-- Portada: ocupa todo mientras no hay canciones (ShowCover) -->
+      <Grid x:Name="Cover" Grid.Row="1" Grid.RowSpan="4" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <StackPanel Margin="2,36,0,30" HorizontalAlignment="Left">
+          <TextBlock x:Name="CoverTitle" Text="¿Suena a 320 o solo lo dice?" FontFamily="Bahnschrift, Segoe UI" FontWeight="Bold" FontSize="46"/>
+          <TextBlock Text="Arrastra aquí tus canciones o carpetas enteras. Verás cuáles son auténticas, cuáles son falsas y cuáles conviene cambiar antes de pinchar." FontSize="17" LineHeight="26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left" Margin="0,12,0,22"/>
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="CoverAdd" Content="Añadir canciones" Style="{StaticResource Main}" Click="AddFiles_Click" FontSize="16" Padding="24,12" Margin="0,0,12,0"/>
+            <Button Content="Añadir carpeta" Click="AddFolder_Click" FontSize="16" Padding="24,12"/>
+          </StackPanel>
+          <TextBlock Text="MP3, WAV, FLAC, AIFF, M4A, AAC, OGG, OPUS, WMA y más. Puedes soltar miles a la vez." Foreground="{StaticResource Dim}" Margin="0,16,0,0"/>
+        </StackPanel>
+        <l:CoverArt x:Name="Art" Grid.Row="1"/>
+      </Grid>
 
       <DockPanel Grid.Row="5" Margin="2,10,0,0" Height="34">
         <StackPanel x:Name="RunButtons" Orientation="Horizontal" DockPanel.Dock="Right" Visibility="Hidden">

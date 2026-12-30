@@ -14,6 +14,8 @@
     <NeutralLanguage>es</NeutralLanguage>
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <!-- Sin compilación por niveles: si la app llevaba unos segundos abierta, el análisis empezaba 4 veces más lento (4,8 s frente a 1,1 s con 15 canciones) -->
+    <TieredCompilation>false</TieredCompilation>
     <!-- La versión la pone herramientas/publicar.ps1 a partir de version.txt -->
     <Version Condition="'$(Version)' == ''">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\version.txt').Trim())</Version>
   </PropertyGroup>

@@ -17,7 +17,7 @@ static class SelfTest
         string dir = args[1]; Directory.CreateDirectory(dir);
         try
         {
-            Shot(w, Path.Combine(dir, "0-vacia.png"));
+            await CoverTest(w, dir);
             if (args[2] == "--parar") { await StopTest(w, dir, args[3..]); return; }
             if (args[2] == "--mover") { await MoveTest(w, dir, args[3..]); return; }
             var sw = System.Diagnostics.Stopwatch.StartNew(); double worst = 0;
@@ -28,6 +28,7 @@ static class SelfTest
                 tick.Restart(); await Task.Delay(50); worst = Math.Max(worst, tick.Elapsed.TotalMilliseconds - 50);
                 if (!mid && sw.Elapsed.TotalSeconds > 2) { mid = true; Shot(w, Path.Combine(dir, "1-analizando.png")); }
             }
+            if (w.CoverShown || w.CoverAnimated) throw new Exception("La portada sigue activa con canciones en la lista");
             double secs = sw.Elapsed.TotalSeconds;
             int k = 2;
             foreach (var v in Enum.GetValues<Verdict>())
@@ -52,6 +53,20 @@ static class SelfTest
             Application.Current.Shutdown(0);
         }
         catch (Exception e) { File.WriteAllText(Path.Combine(dir, "resumen.txt"), "ERROR " + e); Application.Current.Shutdown(1); }
+    }
+
+    /// <summary>La ventana se abre maximizada con la portada, que no debe gastar apenas procesador. Después la deja en su tamaño normal.</summary>
+    static async Task CoverTest(MainWindow w, string dir)
+    {
+        await Task.Delay(500);
+        if (w.WindowState != WindowState.Maximized || !w.CoverShown) throw new Exception("No arranca maximizada con la portada");
+        Shot(w, Path.Combine(dir, "0-portada.png"));
+        var p = System.Diagnostics.Process.GetCurrentProcess(); var cpu = p.TotalProcessorTime; var sw = System.Diagnostics.Stopwatch.StartNew();
+        await Task.Delay(3000); p.Refresh();
+        File.WriteAllText(Path.Combine(dir, "portada.txt"), $"{w.ActualWidth:F0}x{w.ActualHeight:F0}, animada: {w.CoverAnimated}, un núcleo al {(p.TotalProcessorTime - cpu) / sw.Elapsed * 100:F0} %, nivel gráfico {RenderCapability.Tier >> 16}");
+        w.WindowState = WindowState.Normal; await Task.Delay(300); Shot(w, Path.Combine(dir, "0-portada-normal.png"));
+        var (oldW, oldH) = (w.Width, w.Height); (w.Width, w.Height) = (w.MinWidth, w.MinHeight); await Task.Delay(300); Shot(w, Path.Combine(dir, "0-portada-minima.png")); (w.Width, w.Height) = (oldW, oldH);
+        await Task.Delay(300);
     }
 
     /// <summary>--probar SALIDA --parar ARCHIVOS...: pausa, sigue, detiene a medias y vuelve a añadir. Necesita canciones sin analizar.</summary>

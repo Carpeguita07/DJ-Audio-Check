@@ -73,7 +73,15 @@ public partial class MainWindow : Window
             CheckUpdates(); _updateTimer.Start();
         };
         Closing += (_, _) => { _queue.Cancel(); _cache.Save(); _updater.ApplyOnExit(); };
-        SetStatus();
+        Cover.SizeChanged += (_, e) => CoverTitle.FontSize = Math.Clamp(e.NewSize.Width / 24, 40, 76);
+        ShowCover(true); SetStatus();
+    }
+
+    /// <summary>Sin canciones se ve la portada; con canciones, la lista y los filtros.</summary>
+    void ShowCover(bool on)
+    {
+        Cover.Visibility = on ? Visibility.Visible : Visibility.Collapsed; HeadAdd.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var p in new UIElement[] { FilterPanel, ListPanel, Splitter, DetailPanel }) p.Visibility = on ? Visibility.Hidden : Visibility.Visible;
     }
 
     // ---------- Añadir ----------
@@ -116,7 +124,7 @@ public partial class MainWindow : Window
         if (_pending == 0) { _batch = _done = 0; _clock.Restart(); }
         _pending += add.Count; _batch += add.Count;
         _tracks.AddRange(add);
-        Empty.Visibility = Visibility.Collapsed;
+        ShowCover(false);
         _queue.Add(add); _timer.Start(); Counters();
     }
 
@@ -198,7 +206,7 @@ public partial class MainWindow : Window
     {
         foreach (var t in _tracks.Where(f)) { _paths.Remove(t.Path); if (t.State != TrackState.Done) _pending--; }
         _tracks.RemoveWhere(f);
-        Empty.Visibility = _tracks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowCover(_tracks.Count == 0);
         if (List.SelectedItem == null) ShowTrack(null);
         Counters(); SetStatus();
     }
@@ -457,6 +465,8 @@ public partial class MainWindow : Window
     }
     internal void SetFilters(int issue, int kbps, string text) { FIssue.SelectedIndex = issue; FKbps.SelectedIndex = kbps; FText.Text = text; ApplyFilter(); }
     internal FrameworkElement OpenIssues(bool open) { FIssue.IsDropDownOpen = open; return (FrameworkElement)((System.Windows.Controls.Primitives.Popup)FIssue.Template.FindName("PART_Popup", FIssue)).Child; }
+    internal bool CoverShown => Cover.IsVisible;
+    internal bool CoverAnimated => Art.Running;
     internal void ResetFilters() => ClearFilters_Click(this, new());
     internal void FilterReplace() => ClubNow.IsChecked = true;
     internal int Shown => List.Items.Count;
