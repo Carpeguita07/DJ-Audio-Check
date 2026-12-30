@@ -77,3 +77,8 @@ Para probar pausar, seguir y detener, pon `--parar` antes de las canciones (al m
 - Los datos del usuario están en `%AppData%\DJ Audio Check`, fuera de la carpeta del programa, que se sustituye al actualizar.
 - `ffmpeg.exe` pesa más de 100 MB y GitHub no lo admite: lo baja `preparar.ps1` con versión y huella fijas.
 - El instalador no está firmado; una firma digital quitaría el aviso de Windows, pero es de pago.
+
+## Portada y arranque
+
+- La app se abre maximizada. Sin canciones se ve la portada (`Cover` en `MainWindow.xaml`, `ShowCover` en el código); el dibujo animado es `src/App/CoverArt.cs`. Es decorativo y se para en cuanto hay canciones.
+- `TieredCompilation` está en `false` en `App.csproj` a propósito: con ella activa, si la app llevaba unos segundos abierta el análisis empezaba unas 4 veces más lento. Antes de cambiarlo, medir con `--probar` sobre lo que genera `dotnet publish`.
