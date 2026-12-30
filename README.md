@@ -100,4 +100,6 @@ Los resultados de las pruebas están en [docs/ALGORITMO.md](docs/ALGORITMO.md).
 
 La guía para compilar, cambiar y publicar versiones está en [AGENTS.md](AGENTS.md). Sirve igual para una persona que para otra IA.
 
-El código usa la licencia [MIT](LICENSE). El programa incluye [ffmpeg](https://ffmpeg.org), con licencia GPL v3 ([detalles](terceros/LICENCIA-ffmpeg.txt)).
+**Solo para uso personal. Prohibido venderlo, redistribuirlo o usarlo con fines comerciales** sin permiso por escrito del autor. Un DJ puede usarlo para revisar su propia música. Condiciones completas en [LICENSE](LICENSE).
+
+El programa incluye [ffmpeg](https://ffmpeg.org), con licencia GPL v3 ([detalles](terceros/LICENCIA-ffmpeg.txt)).
