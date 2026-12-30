@@ -6,12 +6,23 @@ Programa para Windows que dice si tus canciones tienen de verdad la calidad que 
 
 ## Instalar
 
+**Solo necesitas un archivo: el instalador `.exe`.** No hace falta descargar el repositorio, que contiene el código para programadores.
+
 1. Descarga **[DJAudioCheck-win-Setup.exe](https://github.com/Carpeguita07/DJ-Audio-Check/releases/latest/download/DJAudioCheck-win-Setup.exe)**.
 2. Ábrelo. Se instala solo, crea un acceso directo en el escritorio y arranca.
 
 Windows puede enseñar el aviso «Windows protegió su PC», porque el programa no lleva una firma digital de pago. Pulsa **Más información → Ejecutar de todas formas**. Solo pasa la primera vez.
 
-Funciona en Windows 10 y 11 de 64 bits. No hay que instalar nada más.
+Funciona en Windows 10 y 11 de 64 bits. No hay que instalar nada más, y después puedes borrar el `.exe` descargado.
+
+El instalador no aparece entre los archivos de esta página porque GitHub no admite ahí archivos tan grandes. Está en [Releases](https://github.com/Carpeguita07/DJ-Audio-Check/releases/latest): en «Assets», coge el que termina en **Setup.exe**.
+
+## Desinstalar
+
+1. Cierra DJ Audio Check.
+2. Abre **Inicio → Configuración → Aplicaciones**, busca **DJ Audio Check** y pulsa **Desinstalar**.
+
+Tus canciones no se tocan. Puede quedar una carpeta pequeña con los resultados guardados: para borrarla, pulsa **Windows + R**, escribe `%AppData%` y elimina la carpeta `DJ Audio Check`.
 
 ## Actualizaciones
 
