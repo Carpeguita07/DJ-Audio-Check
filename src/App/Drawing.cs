@@ -167,7 +167,7 @@ public sealed class TraceView : FrameworkElement
 {
     float[]? _v;
     public void Show(float[]? v) { _v = v; Visibility = v == null ? Visibility.Collapsed : Visibility.Visible; InvalidateVisual(); }
-    protected override void OnRender(DrawingContext d) { if (_v != null) Paint.Trace(d, new(0, 0, ActualWidth, ActualHeight), _v, VisualTreeHelper.GetDpi(this).PixelsPerDip); }
+    protected override void OnRender(DrawingContext d) { if (_v != null && ActualHeight > 40) Paint.Trace(d, new(0, 0, ActualWidth, ActualHeight), _v, VisualTreeHelper.GetDpi(this).PixelsPerDip); }
 }
 
 /// <summary>Color según el veredicto, para la tabla.</summary>

@@ -72,7 +72,13 @@ public partial class MainWindow : Window
             if (_args.Length > 0) AddPaths(_args);
             CheckUpdates(); _updateTimer.Start();
         };
-        Closing += (_, _) => { _queue.Cancel(); _cache.Save(); _updater.ApplyOnExit(); };
+        // Si falta altura, manda el espectrograma: es la prueba
+        Charts.SizeChanged += (_, _) => (TraceChart.Height, TraceChart.Margin) = Charts.ActualHeight < 200 ? (0, new Thickness()) : (92, new Thickness(0, 6, 0, 0));
+        Closing += (_, e) =>
+        {
+            if (Rebuilding && MessageBox.Show(this, "Todavía se están reconstruyendo canciones. ¿Cerrar y dejar las que faltan?", Title, MessageBoxButton.YesNo) != MessageBoxResult.Yes) { e.Cancel = true; return; }
+            StopRebuild(); _queue.Cancel(); _cache.Save(); _updater.ApplyOnExit();
+        };
         Cover.SizeChanged += (_, e) => CoverTitle.FontSize = Math.Clamp(e.NewSize.Width / 24, 40, 76);
         ShowCover(true); SetStatus();
     }
@@ -159,6 +165,7 @@ public partial class MainWindow : Window
         CAll.Text = NAll.Text; CNow.Text = c[0].ToString("N0"); CSoon.Text = c[1].ToString("N0"); CListen.Text = c[2].ToString("N0"); CGood.Text = c[3].ToString("N0");
         Conclusion.Visibility = c.Sum() > 0 ? Visibility.Visible : Visibility.Collapsed;
         Conclusion.Text = Conclude(c); Conclusion.Foreground = Paint.ClubBrush(c[0] > 0 ? ClubAdvice.ReplaceNow : c[1] > 0 ? ClubAdvice.ReplaceSoon : c[2] > 0 ? ClubAdvice.Listen : ClubAdvice.Good);
+        RefreshRebuild();
         TileError.Visibility = n[(int)Verdict.Error] > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -235,7 +242,7 @@ public partial class MainWindow : Window
         Choice Has(string text, Issues i) => new(text, r => r.Issues.HasFlag(i));
         Choice Rate(string text, Func<TrackResult, int> of, int min, int max) => new(text, r => of(r) >= min && of(r) <= max);
         FIssue.ItemsSource = (Choice[])[new("Problemas: todos"), Has("Dañadas o con errores", Issues.Damaged), Has("Con saturación", Issues.Clipped), Has("En mono", Issues.Mono),
-            Has("24 bits o alta resolución falsos", Issues.Inflated), Has("En silencio", Issues.Silent), new("Sin ningún problema", r => r.Issues == Issues.None)];
+            Has("24 bits o alta resolución falsos", Issues.Inflated), Has("En silencio", Issues.Silent), Has("Reconstruidas con IA", Issues.Rebuilt), new("Sin ningún problema", r => r.Issues == Issues.None)];
         static int D(TrackResult r) => r.Kbps; static int R(TrackResult r) => r.RealKbps;
         FKbps.ItemsSource = (Choice[])[new("Dice ser: todos"), Rate("Sin pérdida", D, 1411, 1411), Rate("320 kbps", D, 310, 1410), Rate("De 224 a 319 kbps", D, 224, 309),
             Rate("De 161 a 223 kbps", D, 161, 223), Rate("De 129 a 160 kbps", D, 129, 160), Rate("128 kbps o menos", D, 1, 128)];
@@ -309,7 +316,7 @@ public partial class MainWindow : Window
         var r = t!.Result!;
         DVerdict.Text = t.VerdictText; DVerdict.Foreground = Paint.VerdictBrush(r.Verdict); DName.Text = t.Name;
         DDeclared.Text = r.Declared == "" ? "—" : r.Declared; DReal.Text = r.RealQuality == "" ? "—" : r.RealQuality; DConfidence.Text = r.Confidence == "" ? "—" : char.ToUpper(r.Confidence[0]) + r.Confidence[1..];
-        DClub.Text = "Discoteca: " + t.ClubText.ToLower(); DClub.Foreground = Paint.ClubBrush(r.Club); DClubReason.Text = r.ClubReason;
+        DClub.Text = "Discoteca: " + t.ClubText.ToLower(); DClub.Foreground = Paint.ClubBrush(r.Club); DClubReason.Text = r.ClubReason; ShowFix(t);
         DReason.Text = r.Reason; DNotes.Text = string.Join("\n\n", r.Notes);
         SpectrumBusy.Visibility = Visibility.Visible; SpectrumBusy.Text = "Dibujando el espectrograma…";
         if (r.Verdict == Verdict.Error) { SpectrumBusy.Text = "No hay espectrograma de este archivo"; return; }
@@ -374,7 +381,7 @@ public partial class MainWindow : Window
         Item($"Mover las falsas a una carpeta ({fakes})…", MoveFakes, fakes > 0 && _pending == 0);
         Item("Guardar informe para Excel…", ExportCsv, done);
         m.Items.Add(new Border { Height = 1, Margin = new(8, 4, 8, 4), Background = (Brush)FindResource("Line"), IsHitTestVisible = false });
-        Item("Vaciar la lista", () => { _queue.Cancel(); PauseButton.Content = "Pausar"; RemoveTracks(_ => true); _pending = 0; SetStatus(); }, _tracks.Count > 0);
+        Item("Vaciar la lista", () => { _rebuildCts?.Cancel(); _queue.Cancel(); PauseButton.Content = "Pausar"; RemoveTracks(_ => true); _pending = 0; SetStatus(); }, _tracks.Count > 0);
         m.Items.Add(new Border { Height = 1, Margin = new(8, 4, 8, 4), Background = (Brush)FindResource("Line"), IsHitTestVisible = false });
         Item("Instrucciones y código en GitHub", () => Process.Start(new ProcessStartInfo(Updater.Repository) { UseShellExecute = true }));
         m.IsOpen = true;
@@ -439,8 +446,8 @@ public partial class MainWindow : Window
 
     void Update_Click(object s, RoutedEventArgs e)
     {
-        if (_pending > 0 && MessageBox.Show(this, "Todavía se están analizando canciones. ¿Reiniciar ahora?", Title, MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-        _queue.Cancel(); _cache.Save(); _updater.RestartNow();
+        if ((_pending > 0 || Rebuilding) && MessageBox.Show(this, $"Todavía se están {(Rebuilding ? "reconstruyendo" : "analizando")} canciones. ¿Reiniciar ahora?", Title, MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        StopRebuild(); _queue.Cancel(); _cache.Save(); _updater.RestartNow();
     }
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(nint h, int attr, ref int v, int size);

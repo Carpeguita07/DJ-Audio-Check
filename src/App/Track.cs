@@ -9,7 +9,7 @@ public enum TrackState { Pending, Running, Done }
 /// <summary>Resultado de una canción en la forma en que se enseña y se guarda.</summary>
 public sealed record TrackResult(Verdict Verdict, string Confidence, string Declared, string RealQuality, string Reason, double CutoffHz,
     double Duration, int SampleRate, bool Lossless, string[] Notes, float[]? Mp3Curve,
-    ClubAdvice Club, string ClubReason, string Format, int Kbps, int RealKbps, Issues Issues)
+    ClubAdvice Club, string ClubReason, string Format, int Kbps, int RealKbps, Issues Issues, RebuildRange Rebuild)
 {
     public static TrackResult From(Measurements m, Judgement j)
     {
@@ -19,10 +19,10 @@ public sealed record TrackResult(Verdict Verdict, string Confidence, string Decl
         string declared = i.IsLossless ? $"{kind}{bits} {i.SampleRate / 1000.0:0.#} kHz" : $"{kind} {i.Kbps} kbps{(i.Vbr ? " VBR" : "")}";
         var (club, why) = Core.Club.Rate(m, j);
         return new(j.Verdict, j.Confidence, declared, j.RealQuality, j.Reason, j.CutoffHz, m.Duration, i.SampleRate, i.IsLossless, [.. j.Notes], m.Mp3Curve, club, why,
-            kind, i.IsLossless ? 1411 : i.Kbps, Core.Club.RealKbps(m, j), Core.Club.IssuesOf(m, j));
+            kind, i.IsLossless ? 1411 : i.Kbps, Core.Club.RealKbps(m, j), Core.Club.IssuesOf(m, j), Rebuilder.Plan(m, j));
     }
 
-    public static TrackResult Failed(string message) => new(Verdict.Error, "", "", "", message, 0, 0, 0, false, [], null, ClubAdvice.ReplaceNow, "El archivo no se puede leer: descárgalo de nuevo.", "", 0, 0, Issues.Damaged);
+    public static TrackResult Failed(string message) => new(Verdict.Error, "", "", "", message, 0, 0, 0, false, [], null, ClubAdvice.ReplaceNow, "El archivo no se puede leer: descárgalo de nuevo.", "", 0, 0, Issues.Damaged, default);
 }
 
 public sealed class Track(string path) : INotifyPropertyChanged
