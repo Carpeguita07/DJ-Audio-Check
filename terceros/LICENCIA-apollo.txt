@@ -1,0 +1,17 @@
+DJ Audio Check incluye el modelo de restauración de audio Apollo para reconstruir los agudos.
+
+Apollo: Band-sequence Modeling for High-Quality Audio Restoration
+Autores: Kai Li y Yi Luo (Universidad Tsinghua y Tencent AI Lab)
+Código: https://github.com/JusperLee/Apollo
+Pesos originales: https://huggingface.co/JusperLee/Apollo (pytorch_model.bin, SHA-256 99d9af7f1ff20e63c393035513a655392818d66b4d7fc23d658175c1f15e8d76)
+Artículo: https://arxiv.org/abs/2409.08514
+
+Licencia: Creative Commons Attribution-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-sa/4.0/legalcode)
+
+Cambios hechos: los pesos se han convertido al formato ONNX (herramientas/convertir_modelo.py), guardados en 16 bits, con la transformada
+de frecuencia incluida en el modelo. No se ha vuelto a entrenar. El archivo resultante, reconstruir.onnx, se distribuye bajo la misma
+licencia CC BY-SA 4.0, y a él no se le aplican las restricciones de la licencia de DJ Audio Check.
+Los autores de Apollo no avalan esta aplicación ni tienen relación con ella.
+
+El modelo se ejecuta con ONNX Runtime (Microsoft, licencia MIT, https://github.com/microsoft/onnxruntime) y DirectML (Microsoft,
+https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4/License).
