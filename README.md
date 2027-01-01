@@ -53,11 +53,27 @@ Es una conclusión aparte, que valora **cómo va a sonar** y no si el archivo en
 | **Escuchar antes** | No hay datos para asegurarlo, o el archivo tiene errores |
 | **Apta** | Calidad suficiente. Puede ser una falsa: un WAV sacado de un MP3 320 no es lo que dice, pero suena bien |
 
+### Reconstruir con IA las que no son aptas
+
+Lo mejor siempre es conseguir la canción original: pulsa **Buscar original** en su ficha y se abrirá tu navegador con la búsqueda en Beatport, Bandcamp o Qobuz.
+
+Si no la encuentras, pulsa **Reconstruir con IA**, en la ficha o para todas a la vez junto a la conclusión. Una red neuronal entrenada con música escucha lo que queda de la canción y crea los agudos que le faltan.
+
+![Una canción de 128 kbps, la misma reconstruida y el original](docs/img/reconstruir.png)
+
+- **Tus archivos no se tocan.** Las nuevas se guardan en una carpeta «Reconstruidas» junto a cada original, en AIFF de 24 bits, con sus etiquetas y su portada.
+- **Lo que estaba bien no cambia.** Solo se rehace la zona alta, la que llegaba cortada o llena de huecos.
+- **No es la grabación original.** Lo que se perdió no se puede recuperar: la IA lo imita. Por eso quedan marcadas como «Reconstruida con IA» y conviene escucharlas antes de pincharlas.
+- **Tarda.** Con una tarjeta gráfica GTX 1650, algo menos de 3 minutos por canción de 4 minutos. Sin tarjeta gráfica, más de 10. Puedes seguir usando el programa mientras tanto.
+- Solo se ofrece si hay un corte que reparar y la canción dura menos de 20 minutos. No arregla saturación, saltos ni archivos dañados.
+
+Todo se calcula en tu ordenador. Cómo funciona y cómo se ha medido: [docs/RECONSTRUCCION.md](docs/RECONSTRUCCION.md).
+
 ### Filtrar la lista
 
 Además de las fichas, hay una barra de filtros. **Se pueden combinar todos**, y «Quitar filtros» los borra de golpe y dice cuántas canciones se ven.
 
-- **Problemas:** dañadas o con errores, con saturación, en mono, 24 bits o alta resolución falsos, en silencio, o sin ningún problema.
+- **Problemas:** dañadas o con errores, con saturación, en mono, 24 bits o alta resolución falsos, en silencio, reconstruidas con IA, o sin ningún problema.
 - **Formato:** MP3, WAV, FLAC... Solo salen los que hay en la lista.
 - **Dice ser:** los kbps que declara el archivo.
 - **Calidad real:** los kbps que tiene de verdad según el análisis.
@@ -76,7 +92,7 @@ Más cosas que puede hacer:
 
 Formatos: MP3, WAV, FLAC, AIFF, ALAC/M4A, AAC, OGG, OPUS, WMA, APE, WavPack y otros.
 
-Todo se analiza en tu ordenador. El programa no modifica tus canciones ni las envía a ningún sitio; solo se conecta a GitHub para buscar actualizaciones.
+Todo se analiza en tu ordenador. El programa no modifica tus canciones ni las envía a ningún sitio; solo se conecta a GitHub para buscar actualizaciones. «Buscar original» abre tu navegador con el nombre de la canción, solo cuando lo pulsas.
 
 ## Cómo leer el espectrograma
 
@@ -102,4 +118,4 @@ La guía para compilar, cambiar y publicar versiones está en [AGENTS.md](AGENTS
 
 **Solo para uso personal. Prohibido venderlo, redistribuirlo o usarlo con fines comerciales** sin permiso por escrito del autor. Un DJ puede usarlo para revisar su propia música. Condiciones completas en [LICENSE](LICENSE).
 
-El programa incluye [ffmpeg](https://ffmpeg.org), con licencia GPL v3 ([detalles](terceros/LICENCIA-ffmpeg.txt)).
+El programa incluye [ffmpeg](https://ffmpeg.org), con licencia GPL v3 ([detalles](terceros/LICENCIA-ffmpeg.txt)), y el modelo [Apollo](https://github.com/JusperLee/Apollo) de Kai Li y Yi Luo, con licencia CC BY-SA 4.0 ([detalles](terceros/LICENCIA-apollo.txt)).

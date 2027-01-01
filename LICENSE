@@ -33,7 +33,8 @@ aplicación, su código fuente y su documentación) aceptas estas condiciones.
 4. COMPONENTES DE TERCEROS
    Esta licencia no se aplica a los componentes de terceros, que conservan la
    suya y los derechos que esta concede. En particular, ffmpeg se distribuye
-   bajo la GNU GPL v3 (ver terceros/LICENCIA-ffmpeg.txt).
+   bajo la GNU GPL v3 (ver terceros/LICENCIA-ffmpeg.txt) y el modelo Apollo
+   bajo Creative Commons BY-SA 4.0 (ver terceros/LICENCIA-apollo.txt).
 
 5. TITULARIDAD Y FIN DE LA LICENCIA
    El Programa se licencia, no se vende. El titular conserva todos los
