@@ -25,7 +25,9 @@ public enum Issues
     Mono = 4,
     /// <summary>Dice ser de 24 bits o de alta resolución y no lo es.</summary>
     Inflated = 8,
-    Silent = 16
+    Silent = 16,
+    /// <summary>Creada por la reconstrucción de esta aplicación.</summary>
+    Rebuilt = 32
 }
 
 /// <summary>Valora cómo va a sonar, no si el archivo engaña: un WAV sacado de un MP3 320 es falso, pero suena bien.</summary>
@@ -35,7 +37,7 @@ public static class Club
     public const double MinSoon = 170, MinGood = 200;
 
     public static Issues IssuesOf(Measurements m, Judgement j) =>
-        (m.DecodeErrors > 0 ? Issues.Damaged : 0) | (m.ClippedPercent > 0.05 ? Issues.Clipped : 0) | (m.Mono ? Issues.Mono : 0) | (m.Silent ? Issues.Silent : 0)
+        (m.DecodeErrors > 0 ? Issues.Damaged : 0) | (m.ClippedPercent > 0.05 ? Issues.Clipped : 0) | (m.Mono ? Issues.Mono : 0) | (m.Silent ? Issues.Silent : 0) | (m.Info.Rebuilt ? Issues.Rebuilt : 0)
         | (m.PaddedTo24 || j.Verdict == Verdict.Doubtful && j.SourceKbps == 1411 ? Issues.Inflated : 0);
 
     /// <summary>Calidad real en kbps: 1411 si es sin pérdida, 0 si no se puede asegurar.</summary>
@@ -50,6 +52,7 @@ public static class Club
     {
         if (m.Silent) return (ClubAdvice.Listen, "Está en silencio.");
         var i = m.Info;
+        if (i.Rebuilt) return (ClubAdvice.Listen, "Ha recuperado el brillo, pero es una imitación. Escúchala entera antes de pincharla y compárala con la de antes.");
         double kbps = j.Verdict switch
         {
             // Lo que declara es verdad. AAC, OGG y Opus rinden más que un MP3 de la misma tasa, y un MP3 variable algo más que uno fijo.

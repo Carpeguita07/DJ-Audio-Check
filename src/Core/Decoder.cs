@@ -22,6 +22,9 @@ public sealed class SourceInfo
     public int LowpassHz;
     /// <summary>MP3 creado con LAME, que a 320 kbps siempre conserva los agudos hasta 20 kHz.</summary>
     public bool Lame;
+    /// <summary>Creado por esta misma aplicación (ver <see cref="Rebuilder"/>).</summary>
+    public bool Rebuilt;
+    public bool HasCover;
     public bool IsLossless => Codec.StartsWith("pcm_") || Codec is "flac" or "alac" or "ape" or "wavpack" or "tta" or "tak" or "wmalossless" or "mlp" or "truehd" || Codec.StartsWith("dsd_");
     public bool IsMp3 => Codec is "mp3" or "mp2" or "mp1";
     public bool IsAac => Codec is "aac" or "aac_latm";
@@ -45,8 +48,9 @@ public static partial class Decoder
     [GeneratedRegex(@"^Input #0, ([^,]+)")] private static partial Regex InputLine();
 
     /// <param name="onStart">Se llama una vez con la frecuencia y los canales reales, antes del primer trozo.</param>
+    /// <param name="filter">Opciones de ffmpeg para convertir el audio. Con ellas sí se recorta el retardo del MP3, como al reproducirlo.</param>
     /// <returns>Datos del archivo y número de errores que dio al leerlo.</returns>
-    public static (SourceInfo Info, int Errors) Decode(string path, Action<SourceInfo> onStart, PcmHandler onPcm, CancellationToken ct)
+    public static (SourceInfo Info, int Errors) Decode(string path, Action<SourceInfo> onStart, PcmHandler onPcm, CancellationToken ct, string[]? filter = null)
     {
         // skip_manual: sin recortar el retardo del MP3, así la rejilla propia cae siempre en el mismo sitio.
         var psi = new ProcessStartInfo(FfmpegPath)
@@ -54,8 +58,8 @@ public static partial class Decoder
             RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
             StandardErrorEncoding = Encoding.UTF8
         };
-        foreach (var a in (string[])["-hide_banner", "-nostdin", "-nostats", "-threads", "1", "-flags2", "+skip_manual", "-i", "file:" + path,
-                     "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_metadata", "-1", "-c:a", "pcm_f32le", "-f", "wav", "-"]) psi.ArgumentList.Add(a);
+        foreach (var a in (string[])["-hide_banner", "-nostdin", "-nostats", "-threads", "1", .. filter == null ? (string[])["-flags2", "+skip_manual"] : [], "-i", "file:" + path,
+                     "-map", "0:a:0", .. filter ?? [], "-vn", "-sn", "-dn", "-map_metadata", "-1", "-c:a", "pcm_f32le", "-f", "wav", "-"]) psi.ArgumentList.Add(a);
 
         using var p = Process.Start(psi) ?? throw new DecodeException("No se pudo iniciar el descodificador.");
         try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { /* ya terminó */ }
@@ -146,6 +150,8 @@ public static partial class Decoder
         foreach (var l in log.ToArray())
         {
             Match m;
+            if (l.Contains(Rebuilder.Tag)) i.Rebuilt = true;
+            if (l.Contains("(attached pic)")) i.HasCover = true;
             if ((m = InputLine().Match(l)).Success) i.Container = m.Groups[1].Value;
             else if ((m = DurationLine().Match(l)).Success)
             {

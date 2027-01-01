@@ -54,6 +54,9 @@ public static class Judge
         if (m.PaddedTo24) notes.Add($"Dice ser de {i.BitsPerSample} bits, pero solo contiene 16.");
         if (m.Silent) return new(Verdict.Doubtful, "baja", "Sin sonido", "El archivo está en silencio, no hay nada que analizar.", 0, notes);
 
+        if (i.Rebuilt) return new(Verdict.Doubtful, "alta", "Reconstruida con IA",
+            "Los agudos que faltaban los ha creado la inteligencia artificial de esta aplicación. Se parecen mucho a los del disco, pero no son los del disco.", 0, notes) { SourceKbps = -1 };
+
         // Corte: el de los momentos con más agudos manda; el espectro medio sirve de respaldo.
         var e = m.High.Drop >= m.Mean.Drop - 12 ? m.High : m.Mean;
         // En MP3 variable, LAME deja a cero lo que pasa de 16 kHz si es débil: ahí hace falta más nivel para fiarse.
@@ -68,7 +71,7 @@ public static class Judge
         bool topCut = e.Hz is >= 19850 and < 20700 && (e.After < -118 && e.Drop >= 18 || e.Drop >= 26 && e.Width <= 290);
         if (m.Mp3.Score >= TraceSure || m.Mp3.Score >= TraceHint && (cliff || topCut))
         {
-            int k = cliff || e.After < -118 ? KbpsFor(e.Hz) : 0;
+            int k = cliff || e.Drop >= 15 && e.After < -118 ? KbpsFor(e.Hz) : 0;
             return new(Verdict.Fake, "alta", k > 0 && strong ? $"MP3 ~{k} kbps" : "MP3",
                 $"Es un MP3 convertido a {kind}: conserva la huella matemática de la compresión MP3" + (k > 0 ? $" y los agudos se cortan en {K(e.Hz)}." : "."), k > 0 ? e.Hz : 0, notes)
                 { SourceKbps = strong ? 0 : -1 };     // con agudos tan débiles, el corte no dice de qué calidad venía
