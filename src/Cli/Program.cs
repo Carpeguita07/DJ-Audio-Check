@@ -9,7 +9,7 @@ int threads = Environment.ProcessorCount; string? ff = null, model = null, outDi
 for (int i = 0; i < args.Length; i++)
     if (args[i] == "-j") threads = int.Parse(args[++i]);
     else if (args[i] == "-ffmpeg") ff = args[++i];
-    else if (args[i] == "-reconstruir") { model = args[++i]; outDir = args[++i]; }     // -reconstruir MODELO.onnx CARPETA_SALIDA archivos...
+    else if (args[i] == "-reconstruir") { model = args[++i]; outDir = args[++i]; }     // -reconstruir CARPETA_MODELO CARPETA_SALIDA archivos...
     else if (Directory.Exists(args[i])) files.AddRange(Directory.EnumerateFiles(args[i], "*", SearchOption.AllDirectories));
     else files.Add(args[i]);
 if (ff != null) Decoder.FfmpegPath = ff;
