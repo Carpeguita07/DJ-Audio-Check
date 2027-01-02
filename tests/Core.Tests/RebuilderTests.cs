@@ -5,7 +5,7 @@ namespace Core.Tests;
 
 public class RebuilderTests(AudioFixture audio) : IClassFixture<AudioFixture>
 {
-    string Model => Path.Combine(Path.GetDirectoryName(audio.Ffmpeg)!, "modelo", "reconstruir.onnx");
+    string Model => Path.Combine(Path.GetDirectoryName(audio.Ffmpeg)!, "modelo");
 
     static Judgement Cut(double hz, Verdict v = Verdict.Fake) => new(v, "", "", "", hz, []);
 
@@ -36,6 +36,28 @@ public class RebuilderTests(AudioFixture audio) : IClassFixture<AudioFixture>
             Assert.True(Band(a, b, 1000, 14500, true) < -60, "ha cambiado lo que había por debajo del corte");
             Assert.True(Band(b, b, 16500, 19500, false) > Band(a, a, 16500, 19500, false) + 20, "no ha creado agudos");
             var m = Analyzer.Measure(dst); Assert.Equal("Reconstruida con IA", Judge.Decide(m).RealQuality); Assert.Equal(ClubAdvice.Listen, Club.Rate(m, Judge.Decide(m)).Advice);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    /// <summary>Los cuatro formatos salen con la calidad prometida, marcados y con portada donde se admite.</summary>
+    [Fact]
+    public void SavesEveryFormat()
+    {
+        string dir = Directory.CreateTempSubdirectory("djac").FullName, src = Path.Combine(dir, "a.mp3"), jpg = Path.Combine(dir, "p.jpg");
+        try
+        {
+            audio.Encode("original.wav", jpg, "-filter_complex", "color=red:s=64x64:d=1", "-frames:v", "1", "-an");
+            audio.Encode("original.wav", src, "-i", jpg, "-map", "0:a", "-map", "1:v", "-c:v", "copy", "-disposition:v", "attached_pic", "-t", "3", "-b:a", "128k");
+            using var r = new Rebuilder(Model);
+            foreach (var (ext, codec, cover) in new[] { ("mp3", "mp3", true), ("wav", "pcm_s24le", false), ("flac", "flac", true), ("aiff", "pcm_s24be", true) })
+            {
+                string dst = Path.Combine(dir, "b." + ext); r.Run(src, new(14500, 14500), dst, null, default); var (i, a) = Read(dst);
+                Assert.Equal((codec, cover, true), (i.Codec, i.HasCover, i.Rebuilt)); Assert.InRange(a.Length, 3 * 44100 - 50, 3 * 44100 + 3000);
+                if (ext == "mp3") Assert.Equal(320, i.Kbps); else Assert.Equal(24, i.BitsPerSample);
+                Assert.True(Band(a, a, 16500, 19000, false) > 0, ext + " sin agudos"); Assert.Equal("Reconstruida con IA", Judge.Decide(Analyzer.Measure(dst)).RealQuality);
+            }
+            Assert.Equal(6, Directory.GetFiles(dir).Length);
         }
         finally { Directory.Delete(dir, true); }
     }
