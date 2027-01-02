@@ -9,7 +9,7 @@ Artículo: https://arxiv.org/abs/2409.08514
 Licencia: Creative Commons Attribution-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-sa/4.0/legalcode)
 
 Cambios hechos: los pesos se han convertido al formato ONNX (herramientas/convertir_modelo.py), guardados en 16 bits, con la transformada
-de frecuencia incluida en el modelo. No se ha vuelto a entrenar. El archivo resultante, reconstruir.onnx, se distribuye bajo la misma
+de frecuencia incluida en el modelo. No se ha vuelto a entrenar. Los archivos resultantes (*.onnx y *.pesos) se distribuyen bajo la misma
 licencia CC BY-SA 4.0, y a él no se le aplican las restricciones de la licencia de DJ Audio Check.
 Los autores de Apollo no avalan esta aplicación ni tienen relación con ella.
 
