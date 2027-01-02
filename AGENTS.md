@@ -19,13 +19,13 @@ Regla del motor: **acusar a una canción auténtica es peor que dejar escapar un
 
 | Ruta | Qué es |
 |---|---|
-| `src/Core` | Motor, sin interfaz. `Decoder` (ffmpeg por tubería), `Spectrum` (corte de agudos), `Traces` (huellas MP3 y AAC), `Analyzer` (una pasada por canción), `Judge` (reglas del veredicto y textos), `Club` (si sirve para discoteca), `Spectrogram` (imagen), `Rebuilder` (reconstruye los agudos con IA) |
-| `src/App` | Ventana WPF. `AnalysisQueue` (un hilo por núcleo), `ResultCache` (resultados guardados), `Drawing` (espectrograma y marcas), `Updater` (Velopack), `MainWindow.Rebuild.cs` (reconstruir y buscar el original), `SelfTest` (prueba automática) |
-| `src/Cli` | `djcheck`: el mismo motor en consola, con salida CSV. Con `-reconstruir MODELO.onnx CARPETA archivos...` reconstruye |
+| `src/Core` | Motor, sin interfaz. `Decoder` (ffmpeg por tubería), `Spectrum` (corte de agudos), `Traces` (huellas MP3 y AAC), `Analyzer` (una pasada por canción), `Judge` (reglas del veredicto y textos), `Club` (si sirve para discoteca), `Spectrogram` (imagen), `Rebuilder` (reconstruye los agudos con IA), `Network` (ejecuta la red) |
+| `src/App` | Ventana WPF. `AnalysisQueue` (un hilo por núcleo), `ResultCache` (resultados guardados), `Drawing` (espectrograma y marcas), `Updater` (Velopack), `MainWindow.Rebuild.cs` (reconstruir y buscar el original), `RebuildDialog` y `RebuildSettings` (formato y carpeta de las reconstruidas), `SelfTest` (prueba automática) |
+| `src/Cli` | `djcheck`: el mismo motor en consola, con salida CSV. Con `-reconstruir terceros\modelo CARPETA archivos...` reconstruye |
 | `tests/Core.Tests` | Pruebas automáticas |
-| `herramientas` | `preparar.ps1` (baja ffmpeg y junta el modelo), `convertir_modelo.py` (crea el modelo a partir de los pesos de Apollo), `publicar.ps1` (crea el instalador), `banco.py` (mide los aciertos) |
+| `herramientas` | `preparar.ps1` (baja ffmpeg), `convertir_modelo.py` (crea el modelo a partir de los pesos de Apollo), `publicar.ps1` (crea el instalador), `banco.py` (mide los aciertos) |
 | `version.txt` | Número de versión. Cambiarlo en `main` publica una versión nueva |
-| `terceros/modelo` | Modelo de reconstrucción partido en trozos de 9 MB, porque GitHub no admite más por la web |
+| `terceros/modelo` | Modelo de reconstrucción en piezas. **No volver a juntarlo**: con la red entera, Windows reiniciaba la gráfica en portátiles con batería (ver `Network.cs`) |
 | `docs/RECONSTRUCCION.md` | Cómo reconstruye, por qué este modelo y qué se ha medido |
 | `docs/ALGORITMO.md` | Cómo decide, de dónde sale cada umbral y resultados |
 
@@ -69,7 +69,7 @@ No borres de las Releases los archivos `releases.win.json` ni `.nupkg`: son los 
 
 Deja en `C:\salida` capturas de cada tipo de resultado y un `resumen.txt` con el tiempo y el mayor parón de la ventana.
 
-Para probar pausar, seguir y detener, pon `--parar` antes de las canciones (al menos 40 que no estén ya analizadas). Con `--mover` prueba a apartar las falsas, sobre copias. Con `--reconstruir` cancela una reconstrucción a medias y luego las hace todas, también sobre copias. Las tres escriben `BIEN` o `FALLO` en cada comprobación.
+Para probar pausar, seguir y detener, pon `--parar` antes de las canciones (al menos 40 que no estén ya analizadas). Con `--mover` prueba a apartar las falsas, sobre copias. Con `--reconstruir` cancela una reconstrucción a medias, las hace todas y luego repite una en cada formato y en una carpeta elegida, también sobre copias. Usa canciones de 5-10 segundos: se reconstruye unas diez veces. Las tres escriben `BIEN` o `FALLO` en cada comprobación.
 
 ## Detalles que cuestan de descubrir
 

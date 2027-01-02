@@ -7,4 +7,3 @@ Releases/
 *.user
 .claude/
 TestResults/
-terceros/modelo/reconstruir.onnx

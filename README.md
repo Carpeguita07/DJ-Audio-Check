@@ -61,10 +61,15 @@ Si no la encuentras, pulsa **Reconstruir con IA**, en la ficha o para todas a la
 
 ![Una canción de 128 kbps, la misma reconstruida y el original](docs/img/reconstruir.png)
 
-- **Tus archivos no se tocan.** Las nuevas se guardan en una carpeta «Reconstruidas» junto a cada original, en AIFF de 24 bits, con sus etiquetas y su portada.
+- **Tus archivos no se tocan.** Se crean copias nuevas, con las etiquetas del original.
+- **Tú eliges el formato:** MP3 a 320, WAV, FLAC o AIFF (los tres últimos, sin pérdida y a 24 bits). Todos llevan la portada menos el WAV, que no la admite.
+- **Y la carpeta:** una «Reconstruidas» junto a cada canción, o siempre la que tú digas. La ventana que sale al pulsar el botón recuerda lo último que elegiste.
+
+  ![Ventana para elegir formato y carpeta](docs/img/formato.png)
+
 - **Lo que estaba bien no cambia.** Solo se rehace la zona alta, la que llegaba cortada o llena de huecos.
 - **No es la grabación original.** Lo que se perdió no se puede recuperar: la IA lo imita. Por eso quedan marcadas como «Reconstruida con IA» y conviene escucharlas antes de pincharlas.
-- **Tarda.** Con una tarjeta gráfica GTX 1650, algo menos de 3 minutos por canción de 4 minutos. Sin tarjeta gráfica, más de 10. Puedes seguir usando el programa mientras tanto.
+- **Tarda.** Con una tarjeta gráfica GTX 1650, algo menos de 3 minutos por canción de 4 minutos. Sin tarjeta gráfica, más de 10. Si es un portátil, enchúfalo: con batería la gráfica va unas cuatro veces más lenta. Puedes seguir usando el programa mientras tanto.
 - Solo se ofrece si hay un corte que reparar y la canción dura menos de 20 minutos. No arregla saturación, saltos ni archivos dañados.
 
 Todo se calcula en tu ordenador. Cómo funciona y cómo se ha medido: [docs/RECONSTRUCCION.md](docs/RECONSTRUCCION.md).
