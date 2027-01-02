@@ -3,15 +3,6 @@
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $raiz = Split-Path $PSScriptRoot; $destino = Join-Path $raiz 'terceros\ffmpeg.exe'
 
-# El modelo de reconstruccion esta en el repositorio partido en trozos: aqui se juntan.
-$modelo = Join-Path $raiz 'terceros\modelo\reconstruir.onnx'; $shaModelo = 'D72E22916007CFBEC3A08635D9D0233B98EE12632F535173B2051598AD7BCB3A'
-if (-not (Test-Path $modelo) -or (Get-FileHash $modelo).Hash -ne $shaModelo) {
-    $s = [IO.File]::Create($modelo)
-    try { foreach ($p in Get-ChildItem "$modelo.parte*" | Sort-Object Name) { $b = [IO.File]::ReadAllBytes($p.FullName); $s.Write($b, 0, $b.Length) } } finally { $s.Dispose() }
-    if ((Get-FileHash $modelo).Hash -ne $shaModelo) { Remove-Item $modelo; throw 'El modelo de reconstruccion no coincide con el esperado.' }
-    Write-Host 'Modelo de reconstruccion listo.'
-}
-
 $sha = '3256173F3F8BFFD7DF12227C68ADF68025EDB1832273A9530688A7BB1ED8EDEC'
 if ((Test-Path $destino) -and (Get-FileHash $destino).Hash -eq $sha) { Write-Host 'ffmpeg ya esta listo.'; exit 0 }
 $url = 'https://files.pythonhosted.org/packages/d9/07/73b19acba7237928a8199c5526d9370b842bf51db457c4cbe835d7d2b9cd/imageio_ffmpeg-0.8.2-py3-none-win_amd64.whl'
