@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Microsoft.ML.OnnxRuntime;
-using Microsoft.ML.OnnxRuntime.Tensors;
 
 namespace DJAudioCheck.Core;
 
@@ -15,7 +14,7 @@ public readonly record struct RebuildRange(double StartHz, double FullHz);
 /// Por debajo del corte se conserva el sonido de la canción tal cual; solo lo que falta por encima lo pone la red (ver docs/RECONSTRUCCION.md).
 /// Una instancia procesa una canción cada vez.
 /// </summary>
-public sealed class Rebuilder(string modelPath) : IDisposable
+public sealed class Rebuilder(string modelFolder) : IDisposable
 {
     /// <summary>Marca que se graba en el comentario de cada archivo creado, para no confundirlo nunca con un original.</summary>
     public const string Tag = "Agudos reconstruidos con IA por DJ Audio Check";
@@ -38,13 +37,16 @@ public sealed class Rebuilder(string modelPath) : IDisposable
         return new(15600, full);
     }
 
-    InferenceSession? _session; bool _gpu, _retry;
+    /// <summary>Una pieza que tarde más que esto, en segundos, se acerca demasiado a los 2 s con los que Windows reinicia la gráfica.</summary>
+    const double MaxPiece = 1.2;
+    Network? _net; bool _gpu, _retry, _noGpu; int _failures;
     readonly float[] _in = new float[Block];
 
     /// <summary>Dónde se está calculando: «tarjeta gráfica» o «procesador».</summary>
     public string Device { get; private set; } = "";
 
-    /// <summary>Crea la versión reconstruida en <paramref name="output"/> (AIFF de 24 bits y 44,1 kHz). El original no se modifica.</summary>
+    /// <summary>Crea la versión reconstruida en <paramref name="output"/> a 44,1 kHz. El original no se modifica.</summary>
+    /// <remarks>El formato lo da la extensión: .mp3 (320 kbps), .wav, .flac o .aiff (24 bits).</remarks>
     /// <param name="range">Lo que devuelve <see cref="Plan"/>.</param>
     public void Run(string input, RebuildRange range, string output, IProgress<double>? progress, CancellationToken ct)
     {
@@ -89,7 +91,8 @@ public sealed class Rebuilder(string modelPath) : IDisposable
         if (mono) y[1] = y[0];
 
         // 4. Si los agudos nuevos hacen pasar algún pico del máximo, se baja todo por igual: recortarlo ensuciaría.
-        float top = y.Max(a => a.Max(MathF.Abs)), gain = top > 0.99f ? 0.99f / top : 1;
+        // El MP3 mueve un poco los picos al comprimir, así que necesita más margen.
+        float top = y.Max(a => a.Max(MathF.Abs)), limit = Path.GetExtension(output).Equals(".mp3", StringComparison.OrdinalIgnoreCase) ? 0.95f : 0.99f, gain = top > limit ? limit / top : 1;
         Write(input, output, y, gain, info, ct);
         progress?.Report(1);
     }
@@ -164,66 +167,63 @@ public sealed class Rebuilder(string modelPath) : IDisposable
 
     float[] Infer(CancellationToken ct)
     {
-        if (_session == null) Open();
-        try { return Infer(_session!, ct); }
-        catch (Exception e) when (_gpu && !ct.IsCancellationRequested && (e is OnnxRuntimeException or InvalidDataException))
+        if (_net == null) Open();
+        try { return _net!.Run(_in, ct); }
+        catch (Exception e) when (_gpu && !ct.IsCancellationRequested && IsGpuFailure(e))
         {
             // La tarjeta gráfica ha fallado (memoria ocupada por otro programa, controlador...): esta canción sigue con el procesador.
-            Release(); Use(OpenCpu(), false); _retry = true;
-            return Infer(_session!, ct);
+            Release(); Use(OpenCpu(), false); GpuFailed();
+            return _net!.Run(_in, ct);
         }
     }
 
-    float[] Infer(InferenceSession s, CancellationToken ct)
-    {
-        using var run = new RunOptions(); using var reg = ct.Register(() => run.Terminate = true);
-        try
-        {
-            using var r = s.Run([NamedOnnxValue.CreateFromTensor("entrada", new DenseTensor<float>(_in, [1, Block]))], ["salida"], run);
-            var o = r[0].AsTensor<float>().ToArray();
-            return o.All(float.IsFinite) ? o : throw new InvalidDataException("La red ha devuelto un resultado no válido.");
-        }
-        catch (OnnxRuntimeException) when (ct.IsCancellationRequested) { throw new OperationCanceledException(ct); }
-    }
+    static bool IsGpuFailure(Exception e) => e is OnnxRuntimeException or InvalidDataException;
 
-    void Use(InferenceSession s, bool gpu) { _session = s; _gpu = gpu; Device = gpu ? "tarjeta gráfica" : "procesador"; }
+    /// <summary>Un fallo suelto se perdona y se prueba otra vez en la canción siguiente. Al segundo se deja la gráfica en paz: cada fallo puede hacer parpadear la pantalla.</summary>
+    void GpuFailed() { if (++_failures < 2) _retry = true; else _noGpu = true; }
+
+    void Use(Network n, bool gpu) { _net = n; _gpu = gpu; Device = gpu ? "tarjeta gráfica" : "procesador"; }
 
     /// <summary>Suelta la memoria (también la de la tarjeta gráfica). Se vuelve a preparar sola si hace falta.</summary>
-    public void Release() { try { _session?.Dispose(); } catch (OnnxRuntimeException) { } _session = null; _gpu = false; }
+    public void Release() { _net?.Dispose(); _net = null; _gpu = false; }
 
     /// <summary>Elige lo más rápido. Algunas gráficas integradas son más lentas que el procesador, así que si va justa se comparan.</summary>
     void Open()
     {
-        if (!File.Exists(modelPath)) throw new FileNotFoundException("Falta el modelo de reconstrucción. Vuelve a instalar el programa.");
+        if (!File.Exists(Path.Combine(modelFolder, "entra.onnx"))) throw new FileNotFoundException("Falta el modelo de reconstrucción. Vuelve a instalar el programa.");
         OrtEnv.Instance().DisableTelemetryEvents();     // nada sale del ordenador
-        var gpu = Environment.GetEnvironmentVariable("DJAC_SIN_GPU") == "1" ? null : OpenGpu();
+        var gpu = _noGpu || Environment.GetEnvironmentVariable("DJAC_SIN_GPU") == "1" ? null : OpenGpu();
         if (gpu != null)
         {
             try
             {
-                Infer(gpu, default); double g = Time(gpu);           // la primera vuelta incluye la preparación
-                if (g < 2) { Use(gpu, true); return; }
-                var cpu = OpenCpu(); Infer(cpu, default);
-                if (Time(cpu) >= g) { cpu.Dispose(); Use(gpu, true); return; }
-                gpu.Dispose(); Use(cpu, false); return;
+                gpu.Run(_in, default); double g = Time(gpu);           // la primera vuelta incluye la preparación
+                if (gpu.Slowest < MaxPiece)
+                {
+                    if (g < 2) { Use(gpu, true); return; }
+                    var cpu = OpenCpu(); cpu.Run(_in, default);
+                    if (Time(cpu) >= g) { cpu.Dispose(); Use(gpu, true); return; }
+                    gpu.Dispose(); Use(cpu, false); return;
+                }
+                _noGpu = true; gpu.Dispose();
             }
-            catch (Exception e) when (e is OnnxRuntimeException or InvalidDataException) { _retry = true; try { gpu.Dispose(); } catch (OnnxRuntimeException) { } }
+            catch (Exception e) when (IsGpuFailure(e)) { GpuFailed(); gpu.Dispose(); }
         }
         Use(OpenCpu(), false);
     }
 
-    double Time(InferenceSession s) { var t = Stopwatch.StartNew(); Infer(s, default); return t.Elapsed.TotalSeconds; }
+    double Time(Network n) { var t = Stopwatch.StartNew(); n.Run(_in, default); return t.Elapsed.TotalSeconds; }
 
-    InferenceSession OpenCpu() { using var o = new SessionOptions { LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_FATAL }; return new(modelPath, o); }
+    Network OpenCpu() { using var o = new SessionOptions { LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_FATAL }; return new(modelFolder, o); }
 
-    InferenceSession? OpenGpu()
+    Network? OpenGpu()
     {
         // DirectML funciona con cualquier tarjeta con DirectX 12. Primero la más potente; si eso no se admite, la principal.
         foreach (var add in (Action<SessionOptions>[])[o => o.AppendExecutionProvider("DML", new() { ["performance_preference"] = "high_performance" }), o => o.AppendExecutionProvider_DML(0)])
             try
             {
                 using var o = new SessionOptions { LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_FATAL, EnableMemoryPattern = false, ExecutionMode = ExecutionMode.ORT_SEQUENTIAL };
-                add(o); return new(modelPath, o);
+                add(o); return new(modelFolder, o);
             }
             catch (Exception e) when (e is OnnxRuntimeException or DllNotFoundException or EntryPointNotFoundException or ArgumentException or NotSupportedException) { }
         return null;
@@ -236,20 +236,30 @@ public sealed class Rebuilder(string modelPath) : IDisposable
         string part = output + ".parcial";
         try
         {
-            string? error = Encode(input, part, y, gain, info, info.HasCover, ct);
-            if (error != null && info.HasCover) error = Encode(input, part, y, gain, info, false, ct);     // portada en un formato raro: se guarda sin ella
+            // El WAV no admite portada; lo demás, sí.
+            var (cover, format) = Path.GetExtension(output).ToLowerInvariant() switch
+            {
+                ".mp3" => (true, (string[])["-c:a", "libmp3lame", "-b:a", "320k", "-compression_level", "0", "-id3v2_version", "3", "-f", "mp3"]),
+                ".flac" => (true, ["-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24", "-f", "flac"]),
+                ".wav" => (false, ["-c:a", "pcm_s24le", "-f", "wav"]),
+                ".aiff" => (true, ["-c:a", "pcm_s24be", "-write_id3v2", "1", "-f", "aiff"]),
+                var x => throw new ArgumentException("Formato no admitido: " + x)
+            };
+            cover &= info.HasCover;
+            string? error = Encode(input, part, y, gain, info, cover, format, ct);
+            if (error != null && cover) error = Encode(input, part, y, gain, info, false, format, ct);     // portada en un formato raro: se guarda sin ella
             if (error != null) throw new IOException("No se pudo guardar: " + error);
             File.Move(part, output);
         }
         finally { try { File.Delete(part); } catch { } }
     }
 
-    static string? Encode(string input, string part, float[][] y, float gain, SourceInfo info, bool cover, CancellationToken ct)
+    static string? Encode(string input, string part, float[][] y, float gain, SourceInfo info, bool cover, string[] format, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(Decoder.FfmpegPath) { RedirectStandardInput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true, StandardErrorEncoding = System.Text.Encoding.UTF8 };
         string[] a = ["-hide_banner", "-v", "error", "-y", "-f", "f32le", "-ar", Rate.ToString(CultureInfo.InvariantCulture), "-ac", y.Length.ToString(), "-i", "pipe:0", "-i", "file:" + input, "-map", "0:a",
             .. cover ? (string[])["-map", "1:v:0", "-c:v", "copy", "-disposition:v:0", "attached_pic"] : [], "-map_metadata", info.Container == "ogg" ? "1:s:a:0" : "1",
-            "-metadata", "comment=" + Tag, "-c:a", "pcm_s24be", "-write_id3v2", "1", "-f", "aiff", "file:" + part];
+            "-metadata", "comment=" + Tag, .. format, "file:" + part];
         foreach (var s in a) psi.ArgumentList.Add(s);
         using var p = Process.Start(psi) ?? throw new IOException("No se pudo iniciar ffmpeg.");
         var err = p.StandardError.ReadToEndAsync(CancellationToken.None);
