@@ -27,7 +27,7 @@
     <Resource Include="Assets\icono.ico" />
     <Resource Include="Assets\logo.png" />
     <None Include="..\..\terceros\ffmpeg.exe" Link="ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\terceros\ffmpeg.exe')" />
-    <None Include="..\..\terceros\modelo\reconstruir.onnx" Link="modelo\reconstruir.onnx" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\terceros\modelo\reconstruir.onnx')" />
+    <None Include="..\..\terceros\modelo\*.onnx;..\..\terceros\modelo\*.pesos" LinkBase="modelo" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\terceros\LICENCIA-apollo.txt" Link="modelo\LICENCIA-apollo.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\terceros\LICENCIA-ffmpeg.txt" Link="LICENCIA-ffmpeg.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

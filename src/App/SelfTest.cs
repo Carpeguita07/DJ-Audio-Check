@@ -125,11 +125,12 @@ static class SelfTest
         w.Select(todo[0]); await Task.Delay(1500); Shot(w, Path.Combine(dir, "ficha.png"));
         var m = w.OpenStores(); await Task.Delay(300); Save(m, (int)m.ActualWidth, (int)m.ActualHeight, Path.Combine(dir, "tiendas.png")); m.IsOpen = false;
 
-        var run = w.Rebuild(todo); await Task.Delay(6000); w.PressCancelRebuild(); var (ok0, _) = await run;
+        List<Job> Jobs(IEnumerable<Track> l) => [.. w.Saving.Plan(l).Where(j => !j.Done)];
+        var run = w.Rebuild(Jobs(todo)); await Task.Delay(6000); w.PressCancelRebuild(); var (ok0, _) = await run;
         Check($"al cancelar no queda nada a medias ({ok0} terminadas)", !Directory.Exists(made) || Directory.GetFiles(made).Length == ok0);
 
-        todo = [.. w.Rebuildable.Where(t => !File.Exists(MainWindow.OutputOf(t)))]; var sw = System.Diagnostics.Stopwatch.StartNew(); double worst = 0; bool mid = false;
-        run = w.Rebuild(todo);
+        todo = [.. Jobs(w.Rebuildable).Select(j => j.Track)]; var sw = System.Diagnostics.Stopwatch.StartNew(); double worst = 0; bool mid = false;
+        run = w.Rebuild(Jobs(todo));
         while (!run.IsCompleted)
         {
             var tick = System.Diagnostics.Stopwatch.StartNew(); await Task.Delay(50); worst = Math.Max(worst, tick.Elapsed.TotalMilliseconds - 50);
@@ -140,19 +141,46 @@ static class SelfTest
         Check("los originales quedan intactos", Hash() == before);
         var news = w.Tracks.Where(t => t.Folder.EndsWith("Reconstruidas")).ToList();
         Check($"las {news.Count} nuevas están en la lista, marcadas como reconstruidas", news.Count == ok + ok0 && news.All(t => t.Result is { Issues: var i } && i.HasFlag(Issues.Rebuilt) && t.Club == ClubAdvice.Listen));
-        Check("el botón ya no cuenta las hechas", w.RebuildButton.Visibility != Visibility.Visible);
+        Check("el botón ya no cuenta las hechas", (string)w.RebuildButton.Content == "Reconstruir con IA");
+        Check("por defecto salen en MP3", news.All(t => t.Name.EndsWith(".mp3")));
         Check("no se ofrece reconstruir lo ya reconstruido", !w.Rebuildable.Any(news.Contains));
+        await FolderTest(w, dir, from, Check);
         foreach (var (a, b) in new[] { ("01. Artista - Tema (Original Mix) (320 kbps).mp3", "Artista Tema (Original Mix)"), ("Artista_-_Tema [Official Video].m4a", "Artista Tema"), ("Blue Monday 320.mp3", "Blue Monday"), ("99 Luftballons.mp3", "99 Luftballons"), ("128.mp3", "128") }) Check($"busca «{MainWindow.SearchText(a)}»", MainWindow.SearchText(a) == b);
-        if (news.Count > 0) { w.Select(news[0]); await Task.Delay(2500); Shot(w, Path.Combine(dir, "reconstruida.png")); var n = (w.Width, w.Height); (w.Width, w.Height) = (w.MinWidth, w.MinHeight); w.Select(todo[0]); await Task.Delay(1500); Shot(w, Path.Combine(dir, "minima.png")); }
+        if (news.Count > 0) { w.Select(news[0]); await Task.Delay(2500); Shot(w, Path.Combine(dir, "reconstruida.png")); (w.Width, w.Height) = (w.MinWidth, w.MinHeight); w.Select(todo[0]); await Task.Delay(1500); Shot(w, Path.Combine(dir, "minima.png")); }
         log.Add(w.RebuildStatus); log.AddRange(w.Tracks.Select(t => $"{t.VerdictText}\t{t.ClubText}\t{t.Name}\t{t.RealQuality}\t{t.CutoffText}"));
         File.WriteAllLines(Path.Combine(dir, "resumen.txt"), log);
         Application.Current.Shutdown(log.Any(l => l.StartsWith("FALLO")) ? 1 : 0);
     }
 
+    /// <summary>La ventana de formato y carpeta, y guardar en una carpeta elegida sin confundir dos canciones que se llaman igual.</summary>
+    static async Task FolderTest(MainWindow w, string dir, string from, Action<string, bool> check)
+    {
+        string chosen = Path.Combine(Path.GetFullPath(dir), "elegida"), other = Path.Combine(Path.GetFullPath(dir), "otro disco"); Directory.CreateDirectory(chosen); Directory.CreateDirectory(other);
+        var first = w.Rebuildable[0]; File.Copy(first.Path, Path.Combine(other, first.Name), true);
+        w.AddPaths([other]); await Task.Delay(300); while (w.Busy) await Task.Delay(50);
+        var twins = w.Rebuildable.Where(t => t.Name == first.Name).ToList(); check("hay dos canciones con el mismo nombre", twins.Count == 2);
+
+        var d = new RebuildDialog(w.Saving, w.Rebuildable) { Owner = w }; d.Show(); await Task.Delay(600); Shot(d, Path.Combine(dir, "formato.png"));
+        check($"avisa de las ya hechas: {d.InfoText}", d.CanGo && d.Todo.Count == 1 && d.InfoText.Contains("ya estaba"));
+        w.Saving.Folder = Path.Combine(dir, "no existe"); w.Saving.UseFolder = true; d.Refresh(); await Task.Delay(400); check("no deja seguir si falta la carpeta", !d.CanGo && d.InfoText.StartsWith("No encuentro"));
+        w.Saving.Folder = chosen; d.Close();
+
+        foreach (var f in SaveFormat.All)
+        {
+            w.Saving.Format = f.Ext; var jobs = w.Saving.Plan(twins); var (ok, errors) = await w.Rebuild(jobs);
+            check($"{f.Name}: las dos en la carpeta elegida, con nombres distintos {string.Join(" | ", errors)}", ok == 2 && Directory.GetFiles(chosen, "*." + f.Ext).Length == 2 && w.Saving.Plan(twins).All(j => j.Done));
+        }
+        check("no queda nada a medias en la carpeta elegida", Directory.GetFiles(chosen).Length == 2 * SaveFormat.All.Length);
+        while (w.Busy) await Task.Delay(50);
+        check("todas salen marcadas", w.Tracks.Where(t => t.Folder == chosen).ToList() is { Count: 8 } l && l.All(t => t.Result!.Issues.HasFlag(Issues.Rebuilt)));
+        var s = RebuildSettings.Load(); check("recuerda carpeta y formato", s.Folder == chosen && s.UseFolder && s.Format == SaveFormat.All[^1].Ext && s.Made.Count >= 8);
+        d = new RebuildDialog(w.Saving, w.Rebuildable) { Owner = w }; d.Show(); await Task.Delay(600); Shot(d, Path.Combine(dir, "formato-carpeta.png")); d.Close();
+    }
+
     static void Shot(Window w, string file)
     {
         w.UpdateLayout(); var c = (FrameworkElement)w.Content; int W = (int)(c.ActualWidth + c.Margin.Left * 2), H = (int)(c.ActualHeight + c.Margin.Top * 2);
-        var v = new DrawingVisual(); using (var d = v.RenderOpen()) { d.DrawRectangle(w.Background, null, new(0, 0, W, H)); d.DrawRectangle(new VisualBrush(c) { Stretch = Stretch.None, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new(-c.Margin.Left, -c.Margin.Top, W, H) }, null, new(0, 0, W, H)); }
+        var v = new DrawingVisual(); using (var d = v.RenderOpen()) { d.DrawRectangle(w.Background, null, new(0, 0, W, H)); d.DrawRectangle(new VisualBrush(c) { Stretch = Stretch.None, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new(0, 0, W, H) }, null, new(0, 0, W, H)); }
         Save(v, W, H, file);
     }
 
